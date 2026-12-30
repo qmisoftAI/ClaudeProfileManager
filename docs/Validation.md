@@ -1,5 +1,48 @@
 # Validation record — 2026-12-30
 
+## Rule sync between accounts, on Windows
+
+Run on Windows with Electron 45.8.3 installed:
+
+- `npm test`: 64 tests, 62 passed, 2 skipped, 0 failed. Both skipped tests use a POSIX script fixture for the sign-in status command.
+- The rule sync tests ran on the Windows file system without a skip. They cover refused junctions, nested rule folders, file names that differ only in case, replacing files by rename, rollback of a partly failed sync, undo, and edits made after the preview.
+- Two tests are new in this version. Text with hidden characters is marked, noted and starts unticked. Files near the 1 MB limit were planned in under 2 seconds; the test allows 10. Allow rules now always start unticked.
+- The tests use generated account ids and invented rules in temporary project folders. None were left behind.
+- `npm run test:ui` passed on the version before this one, with synthetic rule handlers. It was not repeated for the later changes to the sync code.
+
+Not tested: rule sync in the running app, real account folders, and files that another program holds open.
+
+## Sign-in before start, on Windows
+
+Run on Windows with Electron 45.8.3. After one shared build, the commands behind `npm test` and `npm run test:ui` were run directly:
+
+- Automated tests: 47 tests, 45 passed, 2 skipped, 0 failed. Both skipped tests use a POSIX script fixture.
+- Hidden UI test: passed with synthetic sign-in and start handlers. The `console-message` deprecation warning remains.
+- `start-claude.ps1` was run once in `session` mode with `cmd.exe` in place of Claude, a dummy configuration path and the launcher's own arguments and environment filter. Execution policy did not block it. It exited with code 0 in about 0.3 seconds and returned one line that the launcher's pattern accepts. The PID and start time matched the running `cmd.exe`, which was then closed. Whether its console window was visible could not be confirmed, because a terminal host owned the console.
+
+Not tested: `login` mode, `claude auth login`, `claude auth status`, starting Claude Code, and the separation of logins.
+
+## Electron 45.8.3 on Windows
+
+Electron 45.8.3 replaced 40.10.6 through a local `npm install`; only the root manifest and lockfile changed. The package has no install lifecycle script. Its installer was reviewed and run explicitly. The downloaded Windows x64 archive matched the packaged checksum, and the executable reports version 45.8.3.
+
+- `npm run check` passed.
+- `npm test`: 44 tests, 43 passed, 1 skipped, 0 failed. The skipped test uses a POSIX script fixture. The settings preview tests with 64-bit file identifiers passed on Windows.
+- `npm run test:ui` passed. Electron printed a deprecation warning: the harness still uses the old `console-message` arguments, which a later version will remove.
+- `npm audit` reported 0 vulnerabilities.
+
+Starting Claude Code, checking sign-in and the separation of logins were not exercised. This entry supersedes the statements below about Electron 40.10.6 and the release blocker.
+
+## Packaged Desktop configuration and Electron upgrade attempt
+
+The Windows collector now also returns the family names of detected Claude Appx packages. For each valid family name, diagnostics inspect the packaged roaming location separately from `%APPDATA%\Claude`. Only presence is checked; linked paths are still refused. On the author's host, `node dist/cli.js --json` reported the packaged Desktop folder as present, its `claude_desktop_config.json` as missing, and the unpackaged location as missing.
+
+`npm run check` passed. `npm test` ran 28 tests: 28 passed, 0 skipped, 0 failed. The link test ran on this host. New tests cover packaged present, packaged absent, unpackaged, and malformed package family names.
+
+The Electron upgrade to 45.8.3 is **not installed**. `npm install` failed with EBUSY because the running app held files in `node_modules/electron/dist`. npm rolled back; the manifest and lockfile are unchanged, and Electron 40.10.6 remains installed. The release blocker stands.
+
+`npm run test:ui` now starts on this host. It first failed at its running-badge assertion (3 found, 2 expected) because the unscoped `.badge.running` selector also matched the startup dialog's "pass" badge. The badge counts are now scoped to session rows with unchanged expected values, and the test passes on Electron 40.10.6. This covers the synthetic-fixture renderer flows only; it has not been run on 45.8.3 and is not a manual visual, focus or keyboard review.
+
 ## Process tree, preparation wizard, settings preview and readiness follow-up
 
 The latest build passed 24 compiled tests: 23 passed, 1 skipped for restricted link creation, 0 failures. Renderer/UI-harness JavaScript syntax checks and the Windows collector's PowerShell parse check passed. `git diff --check` passed with normal LF/CRLF notices. Coverage now includes descendants and labelled parent context, identity-bound aliases, cyclic/missing parents, ancestor-preserving filters, validated security summaries, nonfatal readiness gates/overrides and restricted JSON preview/redaction. The settings integration fixture verifies unchanged bytes and missing, invalid and oversized inputs.

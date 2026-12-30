@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-$result = @{ installations = @(); processes = @(); processObservation = 'unavailable'; dotnet = @(); limitations = @() }
+$result = @{ installations = @(); desktopPackageFamilies = @(); processes = @(); processObservation = 'unavailable'; dotnet = @(); limitations = @() }
 # No command lines, environment blocks, credential APIs or config contents are requested.
 try {
     $all = @(Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,Name,CreationDate)
@@ -45,6 +45,7 @@ try {
     $packages = @(Get-AppxPackage -ErrorAction Stop | Where-Object { $_.Name -match 'Claude|Anthropic' })
     foreach ($package in $packages) {
         $result.installations += @{ product = 'desktop'; path = $package.InstallLocation; kind = 'MSIX/Appx candidate'; version = $package.Version.ToString() }
+        if ($package.PackageFamilyName) { $result.desktopPackageFamilies += $package.PackageFamilyName }
     }
 } catch { $result.limitations += 'MSIX metadata unavailable.' }
 foreach ($candidate in @("$env:LOCALAPPDATA\AnthropicClaude\Claude.exe", "$env:LOCALAPPDATA\Programs\Claude\Claude.exe", "$env:LOCALAPPDATA\Claude\Claude.exe")) {
@@ -71,5 +72,6 @@ foreach ($base in @("$env:ProgramFiles\dotnet\shared", "${env:ProgramFiles(x86)}
     } catch { $result.limitations += '.NET runtime metadata incomplete.' }
 }
 $result.limitations += 'Binary version metadata may be absent. npm/WSL/custom installations may require manual verification.'
+$result.desktopPackageFamilies = @($result.desktopPackageFamilies | Sort-Object -Unique)
 $result.dotnet = @($result.dotnet | Sort-Object -Unique)
 $result | ConvertTo-Json -Depth 6 -Compress

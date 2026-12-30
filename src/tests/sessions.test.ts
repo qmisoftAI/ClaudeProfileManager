@@ -38,50 +38,50 @@ test('unknown start time clears an observed selection on the next successful sna
   assert.equal(sessionState.retainSelection(rows[0].id, rows, false), rows[0].id);
   assert.equal(sessionState.retainSelection(rows[0].id, rows, true), null);
 });
-test('drafts stay drafts across storage restore and process observations', () => {
-  const draft = sessionState.createDraft(' Research ', ' C:\\project ', 'violet', randomUUID(), now);
-  const restored = sessionState.draftsFromStorage(JSON.stringify({ version: 1, drafts: [{ ...draft, status: 'running', token: 'not-allowed' }] }));
+test('accounts keep only known fields across storage restore', () => {
+  const account = sessionState.createAccount(' Research ', ' C:\\project ', 'violet', randomUUID(), now);
+  const restored = sessionState.accountsFromStorage(JSON.stringify({ version: 1, accounts: [{ ...account, status: 'running', token: 'not-allowed' }] }));
   assert.equal(restored.length, 1);
-  assert.equal(restored[0].kind, 'draft');
+  assert.equal(restored[0].kind, 'account');
   assert.equal(restored[0].name, 'Research');
   assert.equal(Object.hasOwn(restored[0], 'status'), false);
   assert.equal(Object.hasOwn(restored[0], 'token'), false);
-  assert.equal(sessionState.retainSelection(draft.id, restored, true), draft.id);
+  assert.equal(sessionState.retainSelection(account.id, restored, true), account.id);
 });
-test('malformed, unsupported and duplicate persisted drafts are rejected', () => {
-  assert.deepEqual(sessionState.draftsFromStorage('not json'), []);
-  assert.deepEqual(sessionState.draftsFromStorage(JSON.stringify({ version: 2, drafts: [] })), []);
-  const draft = sessionState.createDraft('Personal', '', 'blue', randomUUID(), now);
-  const result = sessionState.draftsFromStorage(JSON.stringify({ version: 1, drafts: [null, draft, draft, { ...draft, id: 'outside-root' }] }));
+test('malformed, unsupported and duplicate persisted accounts are rejected', () => {
+  assert.deepEqual(sessionState.accountsFromStorage('not json'), []);
+  assert.deepEqual(sessionState.accountsFromStorage(JSON.stringify({ version: 2, accounts: [] })), []);
+  const account = sessionState.createAccount('Personal', '', 'blue', randomUUID(), now);
+  const result = sessionState.accountsFromStorage(JSON.stringify({ version: 1, accounts: [null, account, account, { ...account, id: 'outside-root' }] }));
   assert.equal(result.length, 1);
 });
 test('no arbitrary session cap and selection never mutates other rows', () => {
-  const drafts = Array.from({ length: 350 }, (_, i) => sessionState.createDraft(`Task ${i}`, '', 'blue', randomUUID(), now));
-  const before = JSON.stringify(drafts);
-  assert.equal(sessionState.draftsFromStorage(JSON.stringify({ version: 1, drafts })).length, 350);
-  assert.equal(sessionState.retainSelection(drafts[349].id, drafts, false), drafts[349].id);
-  assert.equal(JSON.stringify(drafts), before);
+  const accounts = Array.from({ length: 350 }, (_, i) => sessionState.createAccount(`Task ${i}`, '', 'blue', randomUUID(), now));
+  const before = JSON.stringify(accounts);
+  assert.equal(sessionState.accountsFromStorage(JSON.stringify({ version: 1, accounts: accounts })).length, 350);
+  assert.equal(sessionState.retainSelection(accounts[349].id, accounts, false), accounts[349].id);
+  assert.equal(JSON.stringify(accounts), before);
 });
 test('search and filtering preserve selection even when the row is hidden', () => {
-  const draft = sessionState.createDraft('Research', '/work/client', 'mint', randomUUID(), now);
-  const rows = [...sessionState.observedRows({ available: true, processes: [processRow] }), draft];
-  assert.equal(sessionState.visibleRows(rows, 'draft', 'CLIENT')[0].id, draft.id);
+  const account = sessionState.createAccount('Research', '/work/client', 'mint', randomUUID(), now);
+  const rows = [...sessionState.observedRows({ available: true, processes: [processRow] }), account];
+  assert.equal(sessionState.visibleRows(rows, 'account', 'CLIENT')[0].id, account.id);
   assert.equal(sessionState.visibleRows(rows, 'observed', '12').length, 1);
   assert.deepEqual(sessionState.visibleRows(rows, 'all', 'missing'), []);
-  assert.equal(sessionState.retainSelection(draft.id, rows, false), draft.id);
+  assert.equal(sessionState.retainSelection(account.id, rows, false), account.id);
 });
-test('draft creation requires valid bounded metadata and a whitelisted color', () => {
-  assert.throws(() => sessionState.createDraft(' ', '', 'blue', randomUUID(), now));
-  assert.throws(() => sessionState.createDraft('x'.repeat(61), '', 'blue', randomUUID(), now));
-  assert.throws(() => sessionState.createDraft('Task', '', 'url(evil)', randomUUID(), now));
+test('account creation requires valid bounded metadata and a whitelisted color', () => {
+  assert.throws(() => sessionState.createAccount(' ', '', 'blue', randomUUID(), now));
+  assert.throws(() => sessionState.createAccount('x'.repeat(61), '', 'blue', randomUUID(), now));
+  assert.throws(() => sessionState.createAccount('Task', '', 'url(evil)', randomUUID(), now));
 });
 test('security wizard preferences restore a summary but never restore an approval bypass', () => {
   const restored = sessionState.securityPreferencesFromStorage(JSON.stringify({ version: 1, toolAccess: 'isolated-debug', network: 'ask', approval: 'never', token: 'discard' }));
   assert.deepEqual(restored, { toolAccess: 'isolated-debug', network: 'ask', approval: 'always-ask' });
   assert.equal(sessionState.securityPreferencesFromStorage(JSON.stringify({ version: 1, toolAccess: 'full-host-control', network: 'ask' })), null);
-  const draft = sessionState.createDraft('Browser tests', '', 'blue', randomUUID(), now, { toolAccess: 'isolated-debug', network: 'ask' });
-  assert.equal(draft.kind, 'draft'); assert.equal(draft.approval, 'always-ask');
-  assert.equal(Object.hasOwn(draft, 'enforced'), false);
+  const account = sessionState.createAccount('Browser tests', '', 'blue', randomUUID(), now, { toolAccess: 'isolated-debug', network: 'ask' });
+  assert.equal(account.kind, 'account'); assert.equal(account.approval, 'always-ask');
+  assert.equal(Object.hasOwn(account, 'enforced'), false);
 });
 test('tree includes arbitrary descendants and parent context but excludes unrelated siblings', () => {
   const all = [
@@ -121,4 +121,47 @@ test('cyclic and missing parents cannot trap tree traversal; impossible chronolo
   assert.equal(sessionState.visibleRows(rows, 'all', 'claude').length, 3);
   const chronology = sessionState.observedRows({ available: true, processes: [{ ...processRow, pid: 1, parentPid: 0, started: '2026-12-30T15:00:00Z' }, { ...processRow, pid: 2, parentPid: 1 }] });
   assert.ok(chronology.every(row => row.parentId === null));
+});
+test('session drafts saved by earlier versions become accounts', () => {
+  const uuid = randomUUID();
+  const legacy = { id: `draft:${uuid}`, kind: 'draft', name: 'Work', directory: 'G:\\work', color: 'violet', createdAt: now, toolAccess: 'read-only', network: 'off', token: 'discard' };
+  const migrated = sessionState.accountsFromLegacyDrafts(JSON.stringify({ version: 1, drafts: [legacy, null, { ...legacy, id: 'other' }] }));
+  assert.deepEqual(migrated, [{ id: `account:${uuid}`, kind: 'account', name: 'Work', directory: 'G:\\work', color: 'violet', createdAt: now, toolAccess: 'read-only', network: 'off', approval: 'always-ask' }]);
+  assert.deepEqual(sessionState.accountsFromStorage(JSON.stringify({ version: 1, accounts: migrated })), migrated);
+  assert.deepEqual(sessionState.accountsFromLegacyDrafts(null), []);
+  assert.deepEqual(sessionState.accountsFromLegacyDrafts('not json'), []);
+});
+test('the active account falls back to the existing login and never claims a sign-in', () => {
+  const account = sessionState.createAccount('Work', '', 'blue', randomUUID(), now);
+  const saved = JSON.stringify({ version: 1, id: account.id });
+  assert.equal(sessionState.activeAccountFromStorage(saved, [account]), account.id);
+  for (const [text, list] of [[saved, []], [null, [account]], ['not json', [account]], [JSON.stringify({ version: 2, id: account.id }), [account]]] as const) assert.equal(sessionState.activeAccountFromStorage(text, [...list]), sessionState.existingLogin.id);
+  for (const item of [account, sessionState.existingLogin]) assert.equal(Object.keys(item).some(key => /auth|login|signed|status/i.test(key)), false);
+  assert.deepEqual(sessionState.accountsFromStorage(JSON.stringify({ version: 1, accounts: [{ ...account, id: sessionState.existingLogin.id }] })), []);
+});
+test('several processes of one Claude count as one instance', () => {
+  const rows = sessionState.observedRows({ available: true, processes: relevantProcesses([
+    { ...processRow, pid: 1, parentPid: 0, name: 'explorer.exe' },
+    { ...processRow, pid: 2, parentPid: 1 }, { ...processRow, pid: 3, parentPid: 2 }, { ...processRow, pid: 4, parentPid: 2 },
+    { ...processRow, pid: 5, parentPid: 4, name: 'node.exe' }, { ...processRow, pid: 6, parentPid: 5 },
+    { ...processRow, pid: 7, parentPid: 1 }
+  ]) });
+  assert.deepEqual(rows.filter(row => row.instance).map(row => row.pid), [2, 7]);
+  assert.equal(rows.filter(row => row.role === 'claude').length, 5);
+});
+test('an instance is tied to an account only by PID plus start time', () => {
+  const accountId = `account:${randomUUID()}`;
+  const started = sessionState.startedFromStorage(JSON.stringify({ version: 1, instances: [{ accountId, pid: 12, started: '2026-12-30T12:00:00.4000000Z', token: 'discard' }, { accountId: 'other', pid: 1, started: now }] }));
+  assert.deepEqual(started, [{ accountId, pid: 12, started: '2026-12-30T12:00:00.4000000Z' }]);
+  const processes = [processRow, { ...processRow, pid: 13, parentPid: 12, name: 'node.exe', role: 'subprocess' }, { ...processRow, pid: 20 }];
+  assert.deepEqual(sessionState.observedRows({ available: true, processes }, {}, started).map(row => row.accountId), [accountId, accountId, null]);
+  const reused = [{ ...processRow, started: '2026-12-30T13:00:00Z' }];
+  assert.equal(sessionState.observedRows({ available: true, processes: reused }, {}, started)[0].accountId, null);
+  assert.equal(sessionState.stillRunning(started, { observedAt: now, processes: [] }).length, 1);
+  assert.equal(sessionState.stillRunning(started, { observedAt: '2026-12-30T13:00:00Z', processes: reused }).length, 0);
+});
+test('stored account activity keeps only times, never account details', () => {
+  const id = `account:${randomUUID()}`;
+  assert.deepEqual(sessionState.activityFromStorage(JSON.stringify({ version: 1, accounts: [{ id, signedIn: now, started: 'bad', email: 'discard' }, { id: 'other', signedIn: now }] })), { [id]: { signedIn: now, started: null } });
+  assert.deepEqual(sessionState.activityFromStorage(null), {});
 });

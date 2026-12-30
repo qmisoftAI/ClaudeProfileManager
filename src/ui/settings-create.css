@@ -1,0 +1,5 @@
+#settings-create-dialog{width:680px;max-width:calc(100vw - 32px);max-height:calc(100vh - 48px);overflow:auto}
+#settings-create-folder{font-family:Consolas,monospace;overflow-wrap:anywhere}
+#settings-create-dialog .rules-item pre{white-space:pre-wrap}
+#settings-create-notices:empty{display:none}
+#settings-create{margin-top:16px}

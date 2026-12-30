@@ -4,6 +4,8 @@
 
 Additional coverage now includes non-Claude descendants and parent-context labelling, alias persistence without PID reuse, cycles/missing parents, search ancestor retention, security-preference validation, unavailable account verification, bounded/sanitized JSON previews, and nonfatal readiness failures with explicit overrides. Native acceptance must test startup errors/override reset, wizard step validation and remembered summary, alias editing, left/right tree navigation, settings picker cancellation/errors and persistence failures. None of these tests is an account-isolation test.
 
+Creating missing project settings is covered by `settings-create.test.ts` and the UI test, both in temporary projects. Native acceptance on Windows: choose a test project without `.claude`, create the files, check that `git status` does not list `settings.local.json`, and confirm with `/status` in Claude Code that both files load. Choosing the home folder must be refused.
+
 `npm test` also covers live snapshot projection, parent exclusion, empty versus failed observations, selection continuity across PID reuse/unknown timestamps, draft restoration, bounded field validation, no arbitrary row cap, filtering and nonmutation of other rows. `npm run test:ui` exercises the sandboxed renderer in an isolated hidden Electron window with synthetic process fixtures: active highlight, unchanged Running peers, new draft creation, search and stale-status badges. No production process is launched or controlled. Run this on each target platform; an executable that cannot start in the restricted environment is an unresolved UI validation gap, not a passing acceptance result.
 
 Run `npm test` for TypeScript compilation and automated tests. Tests cover fixed-schema export, home/email/common-token redaction, authentication-environment risk reporting, unknown authentication status, readable report completeness, missing-file handling, and refusal to traverse a linked configuration ancestor. Temporary fixtures stay inside the project and are removed after the test. A link test explicitly skips if the OS denies link creation.
@@ -14,8 +16,44 @@ Desktop acceptance: `npm start`; run diagnostics; verify loading/disabled states
 
 Failure cases: denied CIM/Appx, no Claude installation, multiple PATH candidates, unavailable/linked config directory, malformed metadata, no file version, permission-denied export, linked reports directory, and duplicate concurrent scan requests. Diagnostics should remain partial or fail without production writes.
 
-## Later phase 2 gate (not executed)
+## Phase 2 test with one account (approved, not executed)
+
+1. Note that the existing Claude Code still works in a normal terminal, and which account `/status` shows.
+2. In the app, add an account and press Sign in. Start Claude Code must stay disabled until this has succeeded. Sign in as the second account. The browser may already be signed in as the first one, so check the account before approving.
+3. The app must say Signed in and show the second account's email. Press Start Claude Code and run `/status` in the new window: it must show the second account.
+4. Run `/status` in a normal terminal again: it must still show the first account.
+5. Use both windows at the same time, close and reopen both, and repeat steps 3 and 4.
+6. Check that the existing third-party applications still work.
+
+Stop at the first unexpected result. Rollback: close the new window and remove the account in the app. Its login folder under `profiles/` can then be deleted by hand. Do not delete anything in the normal `.claude` folder.
+
+## Phase 2 gate conditions
 
 Obtain explicit user approval for a separate prototype. Record baseline application health without reading/copying tokens. Use one fresh profile, a separate empty test work directory and child-only environment. Test official login, account identity via supported status mechanism, parallel existing-session health, logout confined to the test profile, inherited provider settings and restart behavior. Stop on any cross-profile effect.
 
 Rollback: close only positively identified prototype processes after user action; remove only manager-owned test data through a verified path guard; leave production credentials/configuration untouched. A baseline copy of credentials is not an acceptable rollback. Phase 3 Desktop requires an independent test and rollback plan.
+
+## Claude Desktop tests (with the user present)
+
+Separate windows:
+
+1. Run `open-claude` with an added account's e-mail. A second Desktop opens next to the normal one. (Passed on 2026-12-30, reported by the user.)
+2. Sign in there with e-mail and code, close the window, run the command again. It must open without a login.
+3. Open the normal Desktop from the Start menu. It must still show its own account.
+
+Putting the original folder back, only if the app says it is set aside:
+
+1. Finish or stop Cowork and Claude Code work in Desktop, restart Windows and do not open Claude or Chrome.
+2. Start the app, choose **Existing login**, press **Put my original folder back…**, check the list, confirm.
+3. Desktop must open with the original account and its earlier settings. A login screen is possible if that login has ended.
+
+Stop at the first unexpected result. If the app cannot finish, follow `SWITCH-BACK.txt`. Do not delete a set-aside folder.
+
+## Process list tests (Windows, with the user present)
+
+1. Open the normal Desktop and one added account. Open **Running Claude**. Each window must show its own registered address; the normal one shows the address saved for Existing login, or "Existing login".
+2. Start a Claude Code session that may be lost. Select it, press **End process…**, check the text, cancel. It must keep running.
+3. Repeat and confirm. Only that session must end.
+4. Select a Claude process, press **End process…**, close that Claude yourself, then confirm. The app must say that it has already ended.
+
+Stop at the first unexpected result.

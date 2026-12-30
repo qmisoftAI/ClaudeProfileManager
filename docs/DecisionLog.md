@@ -1,5 +1,59 @@
 # Decisions
 
+## ADR-026 — Closed process list, ending a process, account of a window (requested by the user on 2026-12-30, changes ADR-008, ADR-010 and ADR-015)
+
+The user found the process list of little help. It now starts closed with a one-line summary, and its branches start closed. The user also asked to end the selected process from the app, so the earlier rule that this app never stops a process no longer holds. Ending is always manual, for one listed process, with a confirmation and a new identity check. Each Claude Desktop window shows the e-mail address registered for the data folder it uses. The app finds that folder by its lock file and not by the command line, because that shows the folder really in use and avoids reading command lines.
+
+## ADR-025 — Create missing project settings (requested by the user on 2026-12-30, extends ADR-011)
+
+The user asked the app to create the settings files that the preview reports as missing. The app now writes fixed starter files into the chosen project, only after showing the folder and the full text. Existing files are never opened for writing. The content follows the [Claude Code settings documentation](https://code.claude.com/docs/en/settings) and is the same for everyone, so nothing about an account can reach a file that is normally committed. Claude Code hides `settings.local.json` from git only when it writes that file itself. The app therefore adds `.claude/.gitignore`, which avoids changing the project's own `.gitignore`.
+
+## ADR-024 — Optional working folder when opening Claude Desktop (requested by the user on 2026-12-30)
+
+**With folder…** next to each account, or a second argument of `open-claude`, starts a new Code session in a chosen folder, so that this project's `.claude` settings apply. It uses Anthropic's documented link `claude://code/new?folder=...`. Opening without a folder is unchanged. The app remembers the last folder per account as a starting point for the folder dialog. See IsolationStrategies.md for what is not proven.
+
+## ADR-023 — Dialog with login locations (requested by the user on 2026-12-30)
+
+The user wants to see where each account's login is stored, with links, on Windows 11 and Ubuntu 24. The dialog lists only folders that exist and hold a login file, with file names and dates. No file is opened. The renderer gets a random id per entry and can only ask to open or copy a listed folder. Paths are in IsolationStrategies.md.
+
+## ADR-022 — One Desktop window per account replaces the folder switch (requested by the user on 2026-12-30, replaces ADR-020)
+
+The user opened a second account with `open-claude` on Windows and both Desktop windows ran in parallel. This is now the only way offered to open an added account. The app no longer switches the normal Desktop to another account, because that closed running work and failed on locked folders. The switch code stays only to put an original folder back that an earlier version set aside; it can be removed once no installation needs it.
+
+Adding an account means registering its e-mail address (user's definition, same day). The app keeps the addresses in `account-emails.json` in its data folder, outside the repository, refuses duplicates and stores no password, token or login. This changes the earlier choice to keep addresses in memory only.
+
+## ADR-021 — Open Claude Desktop by account e-mail (requested by the user on 2026-12-30)
+
+The user wants to open Claude Desktop with an account's e-mail as the argument. A second Desktop with its own folder needs no closing, moving or unlocking, so it becomes the preferred way; switching the normal Desktop's account stays available as a secondary option. E-mail addresses are kept in the app's storage outside the repository. See IsolationStrategies.md.
+
+## ADR-019 — Compare and merge dialog for the normal .claude folder (accepted by the user on 2026-12-30)
+
+The user asked for a diff and merge dialog between the rule files in the normal `.claude` folder and those of a project, because Code sessions in Claude Desktop use both. This is the first and only feature that can write to the normal `.claude` folder. It writes one `CLAUDE.md` or `rules/**/*.md` file at a time, only after the user has ticked that file, seen its complete new text and confirmed it. Settings, credentials and everything else in that folder stay out of reach. A backup is kept outside the repository. Copying personal rules into a git project needs a separate confirmation. See RulesSharing.md.
+
+## ADR-020 — Switch the account Claude Desktop opens with (accepted by the user on 2026-12-30, supersedes ADR-002 and ADR-015 for Desktop)
+
+The user wants any start of Claude Desktop to open with the selected account. Desktop holds one login in one data folder and offers no supported way to choose another email address, so the app closes Desktop, sets that whole folder aside and puts the chosen account's folder in place. The user approved moving the existing login's folder this way; it is never opened, copied or deleted. Every switch needs a confirmation that lists the local Claude work it stops. Only processes whose file lies in Desktop's own package or data folder are closed. Instructions for switching back by hand are written before the first move. This is experimental and can break with a Desktop update. See IsolationStrategies.md.
+
+## ADR-018 — Add-only rule sync between accounts (accepted by the user on 2026-12-30, replaces the bundle proposal in ADR-013)
+
+The user wants to read the rules of one account and add them to another. Rules are copied from account to account and not from bundles in this repository, because rule texts can hold personal details. The user chooses the types: `CLAUDE.md`, the rules folder, and permission rules (off by default). Syncing never changes or removes anything in the target. The user approved reading the existing login's `CLAUDE.md`, rules folder and permission rules as a source; it is never a target. A running target does not block a sync, unlike the earlier proposal; the preview says that Claude is running there. See RulesSharing.md.
+
+## ADR-017 — Sign in before starting, and visible account details (accepted by the user on 2026-12-30)
+
+The user requires an account to be authenticated before Claude Code is started under it, so signing in is its own step using Claude Code's official login command. The user also asked for detailed account information, so the details Claude Code reports are shown on screen. They stay out of storage, logs, exports and the repository. For the existing login, the user approved running the status command when they press Check sign-in; it is never run automatically.
+
+## ADR-016 — No account information in the repository (accepted, supersedes part of ADR-003)
+
+The user requires that no information about any Claude account is ever kept in the git repository. The account list and login folders are therefore stored outside the project folder, even though `.runtime/` is git-ignored. On start, the earlier account list is moved out of `.runtime/`. Tests, documentation and screenshots use invented names only. Build output and exported reports stay in the project.
+
+## ADR-015 — Claude Code start prototype (accepted by the user on 2026-12-30)
+
+The user approved starting Claude Code under a second account and testing it with one account. Each account gets its own configuration directory; the user signs in inside the Claude window. The app performs no logout, never starts the existing login, and never stops a process. Claude Desktop stays unsupported. See IsolationStrategies.md and the test in TestPlan.md.
+
+## ADR-014 — Accounts, instances and sessions (accepted, supersedes the drafts of ADR-008)
+
+The user adds accounts only. An instance is a running Claude started under an account; a session is a conversation inside it and is never added by hand. The active account is the one new instances start under. Parallel accounts are a working assumption taken from concept.txt.
+
 ## ADR-010 — Process aliases and descendant tree (accepted)
 
 Show Claude descendants, including non-Claude tooling processes, in an expandable/filterable tree with labelled parent context. Preserve ancestors for search matches. Aliases are local labels keyed to PID plus start time; unavailable times cannot establish persistent identity. Process relationships and aliases do not identify an account.

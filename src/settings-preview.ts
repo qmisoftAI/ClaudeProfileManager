@@ -46,20 +46,21 @@ async function previewFile(folder: string, relative: string): Promise<SettingsFi
   if (state !== 'present') { result.state = state === 'missing' ? 'missing' : state === 'link-skipped' ? 'unsafe-path' : 'unavailable'; return result; }
   let handle;
   try {
-    const before = await lstat(target);
+    // 64-bit file identifiers lose precision as numbers, so two different files could compare as equal.
+    const before = await lstat(target, { bigint: true });
     if (!before.isFile()) { result.state = 'unsafe-path'; return result; }
     if (before.size > MAX_BYTES) { result.state = 'too-large'; return result; }
     const resolved = await realpath(target);
     if (path.relative(await realpath(folder), resolved) !== path.join(...relative.split('/'))) { result.state = 'unsafe-path'; return result; }
     handle = await open(target, constants.O_RDONLY | (constants.O_NOFOLLOW || 0));
-    const stat = await handle.stat();
+    const stat = await handle.stat({ bigint: true });
     if (!stat.isFile() || stat.ino !== before.ino || stat.dev !== before.dev) { result.state = 'unsafe-path'; return result; }
     const buffer = Buffer.alloc(MAX_BYTES + 1);
     const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
     if (bytesRead > MAX_BYTES) { result.state = 'too-large'; return result; }
-    const after = await handle.stat();
-    const pathAfter = await lstat(target);
-    if (after.size !== before.size || after.mtimeMs !== before.mtimeMs || pathAfter.ino !== stat.ino || pathAfter.dev !== stat.dev || await inspectPath(target) !== 'present' || await realpath(target) !== resolved) return result;
+    const after = await handle.stat({ bigint: true });
+    const pathAfter = await lstat(target, { bigint: true });
+    if (after.size !== before.size || after.mtimeNs !== before.mtimeNs || pathAfter.ino !== stat.ino || pathAfter.dev !== stat.dev || await inspectPath(target) !== 'present' || await realpath(target) !== resolved) return result;
     let data: unknown;
     try { data = JSON.parse(buffer.subarray(0, bytesRead).toString('utf8').replace(/^\uFEFF/, '')); }
     catch { result.state = 'invalid-json'; return result; }

@@ -10,7 +10,7 @@ test('startup discovery/runtime failures are enumerated and action blocks can be
   result.overrideActive = true;
   assert.equal(actionBlocked(result, 'inspect-settings'), false);
   assert.ok(result.checks.some(check => check.status === 'error'));
-  assert.ok(result.checks.find(check => check.id === 'launch')?.detail.includes('Not enabled'));
+  assert.ok(result.checks.find(check => check.id === 'launch')?.detail.includes('does not support'));
 });
 test('unknown platform, malformed versions and incomplete initial state never silently pass', () => {
   assert.equal(actionBlocked(null, 'prepare-draft'), true);
