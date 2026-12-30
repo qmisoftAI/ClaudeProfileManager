@@ -1,0 +1,98 @@
+import { execFile } from 'node:child_process';
+import { lstat } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import type { Report, PathHint, Installation } from './model';
+
+export const ENV_NAMES = ['CLAUDE_CONFIG_DIR', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_BASE_URL', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY'] as const;
+
+// Only fixed OS utilities are executable. Claude and discovered shims are never run.
+export function runUtility(executable: string, args: string[]): Promise<string> {
+  return new Promise((resolve, reject) => execFile(executable, args, {
+    windowsHide: true, timeout: 20000, maxBuffer: 2 * 1024 * 1024, encoding: 'utf8',
+    env: { ...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1' }
+  }, (error, stdout) => error ? reject(new Error('Read-only utility unavailable')) : resolve(stdout)));
+}
+
+export async function inspectPath(target: string): Promise<PathHint['state']> {
+  // Inspect every component before touching a descendant; never traverse a linked config root.
+  const absolute = path.resolve(target);
+  const parsed = path.parse(absolute);
+  let cursor = parsed.root;
+  for (const component of absolute.slice(parsed.root.length).split(path.sep).filter(Boolean)) {
+    cursor = path.join(cursor, component);
+    try { if ((await lstat(cursor)).isSymbolicLink()) return 'link-skipped'; }
+    catch (error) { return (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'missing' : 'unavailable'; }
+  }
+  return 'present';
+}
+
+export function evaluateRisks(report: Pick<Report, 'environment' | 'installations' | 'paths'>): Report['risks'] {
+  const risks: Report['risks'] = [
+    { code: 'ISOLATION_UNVERIFIED', severity: 'warning', message: 'Complete authentication isolation has not been tested on this installation.' },
+    { code: 'DESKTOP_UNSUPPORTED', severity: 'warning', message: 'Independent Claude Desktop sessions are not validated.' },
+    { code: 'INTEGRATIONS_UNKNOWN', severity: 'info', message: 'Parent processes are hints only; third-party authentication dependencies remain unknown.' }
+  ];
+  if (report.environment.some(e => e.present && e.name !== 'CLAUDE_CONFIG_DIR')) risks.push({ code: 'AUTH_ENV_PRESENT', severity: 'warning', message: 'Authentication or provider environment variables exist. Values were not collected.' });
+  if (!report.installations.some(i => i.product === 'code')) risks.push({ code: 'CODE_NOT_DETECTED', severity: 'info', message: 'Claude Code was not detected in the inspected locations; this does not prove absence.' });
+  if (report.paths.some(p => ['unavailable', 'link-skipped'].includes(p.state))) risks.push({ code: 'PARTIAL_PATHS', severity: 'warning', message: 'Some paths were inaccessible or linked and were skipped.' });
+  return risks;
+}
+
+export async function collectDiagnostics(): Promise<Report> {
+  const report: Report = {
+    schemaVersion: 1, collectedAt: new Date().toISOString(), platform: process.platform,
+    osVersion: `${os.type()} ${os.release()} ${os.arch()}`, authentication: 'unknown',
+    installations: [], processes: [], paths: [], dotnet: [], risks: [],
+    environment: ENV_NAMES.map(name => ({ name, present: Object.hasOwn(process.env, name) })),
+    limitations: ['Authentication status is unknown; no credential contents are read.', 'No Claude command is executed. Binary versions may be unknown.', 'Configuration presence does not establish active MCP servers.', 'Only the current user and known locations are inspected. No recursive project scan.', 'No account isolation, login, logout, process termination or session launching is implemented.']
+  };
+  const home = os.homedir();
+  const config = process.env.CLAUDE_CONFIG_DIR;
+  const hints: [string, string][] = [
+    ['Code configuration', path.join(home, '.claude')],
+    ['Code credential file (presence only)', path.join(home, '.claude', '.credentials.json')],
+    ['Code settings (MCP/hooks possible; contents not read)', path.join(home, '.claude', 'settings.json')],
+    ['Code global MCP metadata (contents not read)', path.join(home, '.claude.json')],
+    ['Project MCP metadata (current directory only)', path.join(process.cwd(), '.mcp.json')]
+  ];
+  if (config && path.isAbsolute(config)) {
+    hints.push(['Custom Code configuration', config], ['Custom Code credentials (presence only)', path.join(config, '.credentials.json')]);
+  } else if (config) report.limitations.push('Relative custom configuration path was skipped.');
+  if (process.platform === 'win32') {
+    hints.push(['Desktop configuration', path.join(process.env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'Claude')]);
+    hints.push(['Desktop MCP metadata (contents not read)', path.join(process.env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'Claude', 'claude_desktop_config.json')]);
+    try {
+      const modernShell = path.join(process.env.ProgramFiles || 'C:\\Program Files', 'PowerShell', '7', 'pwsh.exe');
+      const shell = await inspectPath(modernShell) === 'present' ? modernShell : path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+      const raw = JSON.parse((await runUtility(shell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-File', path.join(__dirname, 'collect-windows.ps1')])).replace(/^\uFEFF/, ''));
+      report.installations = raw.installations || [];
+      report.processes = raw.processes || [];
+      report.dotnet = raw.dotnet || [];
+      report.limitations.push(...(raw.limitations || []));
+    } catch { report.limitations.push('Windows metadata collection failed or timed out (possibly script execution policy or OS permissions); report is partial. No policy was changed.'); }
+  } else if (process.platform === 'linux' || process.platform === 'darwin') {
+    hints.push(['Desktop configuration', process.platform === 'darwin' ? path.join(home, 'Library', 'Application Support', 'Claude') : path.join(home, '.config', 'Claude')]);
+    const candidates = [path.join(home, '.local', 'bin', 'claude'), '/usr/local/bin/claude', '/opt/homebrew/bin/claude', '/usr/bin/claude'];
+    for (const target of candidates) {
+      const state = await inspectPath(target);
+      if (state === 'present' || state === 'link-skipped') report.installations.push({ product: 'code', path: target, kind: state === 'link-skipped' ? 'linked candidate (not resolved)' : 'binary candidate', version: 'unknown' });
+    }
+    if (process.platform === 'darwin' && await inspectPath('/Applications/Claude.app') === 'present') report.installations.push({ product: 'desktop', path: '/Applications/Claude.app', kind: 'app bundle', version: 'unknown' });
+    try {
+      const lines = (await runUtility('/bin/ps', ['-axo', 'pid=,ppid=,comm='])).trim().split('\n');
+      const rows = lines.map(line => /^\s*(\d+)\s+(\d+)\s+(.+)$/.exec(line)).filter(m => m !== null);
+      const selected = rows.filter(m => /(^|\/)claude(?:\s|$|[-.])/i.test(m[3]));
+      const parents = new Set(selected.map(m => Number(m[2])));
+      report.processes = rows.filter(m => selected.includes(m) || parents.has(Number(m[1]))).map(m => ({ pid: Number(m[1]), parentPid: Number(m[2]), name: path.basename(m[3]), started: 'unknown' }));
+    } catch { report.limitations.push('Process metadata unavailable.'); }
+    report.limitations.push('Linux/macOS adapter is implemented but not validated on a native host. .NET and packaged desktop discovery remain partial.');
+  } else report.limitations.push('Unsupported host platform.');
+  for (const [label, target] of hints) report.paths.push({ label, path: target, state: await inspectPath(target) });
+  report.risks = evaluateRisks(report);
+  return report;
+}
+
+export function readable(report: Report): string {
+  return ['ClaudeProfileManager — read-only diagnostics', `Collected: ${report.collectedAt}`, `Host: ${report.osVersion}`, 'Authentication: unknown', '', 'Installations', ...report.installations.map(i => `${i.product}: ${i.kind}; ${i.version}; ${i.path}`), '', 'Processes (observed, never managed)', ...report.processes.map(p => `${p.pid} parent=${p.parentPid} ${p.name} started=${p.started}`), '', '.NET runtimes', ...report.dotnet, '', 'Paths (metadata only)', ...report.paths.map(p => `${p.state}: ${p.label}: ${p.path}`), '', 'Environment (presence only)', ...report.environment.map(e => `${e.name}: ${e.present}`), '', 'Risks', ...report.risks.map(r => `${r.severity}: ${r.code}: ${r.message}`), '', 'Limitations', ...report.limitations].join('\n');
+}

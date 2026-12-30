@@ -1,0 +1,1029 @@
+
+# Claude Account Manager (CAM)
+## Technisches Entwicklungskonzept und Implementierungsauftrag
+
+**Projektname:** Claude Account Manager (CAM)  
+**Zielplattform:** Windows 11, x64  
+**Framework:** .NET 10 / C#  
+**Anwendungstyp:** Native Windows-Desktop-Anwendung  
+**Architektur:** Modular, lokal, sicherheitsorientiert  
+**Projektstatus:** Neuentwicklung  
+**Dokumentversion:** 1.0
+
+---
+
+# 1. Ausgangssituation
+
+Auf einem Windows-11-Rechner werden bereits folgende Anwendungen produktiv eingesetzt:
+
+- Claude Desktop
+- Claude Code
+- Mehrere Drittanbieter-Anwendungen, überwiegend auf Basis von .NET 10
+- Anwendungen, die Claude Code zur Durchführung von Aufgaben verwenden
+
+Die bestehende Claude-Code-Autorisierung wurde über PowerShell eingeleitet. Im Rahmen des Anmeldevorgangs wurde ein Autorisierungsdialog geöffnet und die Anmeldung mit einem regulären Claude-Pro-Abonnement durchgeführt.
+
+Es werden keine API-Keys für diese Claude-Code-Anmeldung verwendet.
+
+Die bestehenden Anwendungen und deren Autorisierungen funktionieren bereits produktiv und dürfen durch die Entwicklung oder Nutzung des Claude Account Managers keinesfalls beeinträchtigt werden.
+
+Die genaue technische Art der Anbindung der Drittanbieter-Anwendungen an Claude Code ist noch nicht vollständig bekannt und muss untersucht werden.
+
+# 2. Projektziel
+
+Entwicklung einer eigenständigen Windows-Anwendung zur Verwaltung und parallelen Nutzung mehrerer Claude-Accounts auf einem einzigen Rechner.
+
+Die Anwendung soll funktional einem Claude Profile Switcher ähneln, jedoch speziell für Windows 11 entwickelt werden.
+
+Referenzprojekt als funktionale Inspiration:
+
+https://www.reddit.com/r/ClaudeCode/comments/1yvhx7o/a_free_macos_menu_bar_app_for_switching_between/
+
+Die Referenz dient ausschließlich als Orientierung für den Funktionsumfang. Es soll keine ungeprüfte Übernahme fremder Implementierungen erfolgen.
+
+Der Claude Account Manager soll folgende Anwendungen unterstützen:
+
+- Claude Desktop
+- Claude Code CLI
+- Optional Claude Cowork
+- Optional explizit zugeordnete Drittanbieter-Anwendungen
+
+Mehrere Claude-Accounts sollen möglichst gleichzeitig angemeldet und unabhängig voneinander nutzbar sein.
+
+Der Benutzer soll komfortabel über eine grafische Oberfläche oder das Windows-Systemtray zwischen den Accounts beziehungsweise deren laufenden Instanzen wechseln können.
+
+# 3. Oberste Priorität: Bestandsschutz
+
+Die bestehende produktive Claude-Umgebung besitzt absolute Priorität.
+
+Die vorhandene Installation wird als geschütztes Standardprofil behandelt.
+
+**Profil 0 – Protected Default Profile**
+
+Für dieses Profil gelten folgende verbindliche Anforderungen:
+
+- Keine Veränderung bestehender Anmeldedaten.
+- Keine automatische Abmeldung.
+- Keine Veränderung vorhandener OAuth-Tokens.
+- Keine Übernahme oder Kopie vorhandener Tokens in andere Profile.
+- Keine Veränderung bestehender Claude-Konfigurationsdateien.
+- Keine Änderung globaler Umgebungsvariablen.
+- Keine Änderung vorhandener MCP-Konfigurationen.
+- Keine Änderung bestehender Projektberechtigungen.
+- Keine Veränderung vorhandener Drittanbieter-Autorisierungen.
+- Keine automatische Beendigung bestehender Prozesse.
+- Keine Veränderung bestehender Windows-Anmeldeinformationen.
+- Keine Änderung globaler Registry-Einträge oder Protokollhandler.
+- Keine Migration bestehender Daten ohne ausdrückliche Zustimmung des Benutzers.
+
+Der Claude Account Manager muss so entwickelt werden, dass die bestehende Umgebung auch bei einem Absturz, einem Update oder einer vollständigen Deinstallation des Managers weiterhin unverändert funktioniert.
+
+Bestandsschutz darf nicht lediglich eine deaktivierbare Einstellung in der Benutzeroberfläche sein, sondern muss auf Architekturebene durchgesetzt werden.
+
+# 4. Grundlegendes Architekturprinzip
+
+Es soll keinen globalen Accountwechsel geben, bei dem die Anmeldedaten der vorhandenen Claude-Installation ausgetauscht werden.
+
+Stattdessen wird eine profilbasierte Prozessisolation implementiert.
+
+Jedes zusätzliche Profil besitzt eine eigene Laufzeitumgebung.
+
+Konzeptionelle Struktur:
+
+```text
+Windows 11
+│
+├── Bestehende Produktivumgebung
+│   ├── Claude Desktop
+│   ├── Claude Code
+│   ├── Bestehende OAuth-Autorisierung
+│   └── Bestehende .NET-Anwendungen
+│
+└── Claude Account Manager
+    │
+    ├── Profil 0 – Protected Default
+    │   └── Referenz auf bestehende Umgebung
+    │
+    ├── Profil 1
+    │   ├── Eigene Claude-Code-Konfiguration
+    │   ├── Eigene Claude-Desktop-Umgebung
+    │   ├── Eigene Autorisierung
+    │   └── Eigene Prozesse
+    │
+    ├── Profil 2
+    │   ├── Eigene Claude-Code-Konfiguration
+    │   ├── Eigene Claude-Desktop-Umgebung
+    │   ├── Eigene Autorisierung
+    │   └── Eigene Prozesse
+    │
+    └── Weitere Profile
+```
+
+Ein Profilwechsel in der Benutzeroberfläche darf keine Änderung der Identität bereits laufender Prozesse verursachen.
+
+Die Profilauswahl definiert lediglich, mit welcher Umgebung eine neue Instanz gestartet oder welche vorhandene Instanz in den Vordergrund gebracht wird.
+
+# 5. Funktionale Anforderungen
+
+## 5.1 Profilverwaltung
+
+Folgende Funktionen sollen unterstützt werden:
+
+- Neues Profil erstellen
+- Profil benennen
+- Profilfarbe auswählen
+- Profilbeschreibung hinterlegen
+- Optionale E-Mail-Adresse hinterlegen
+- Profil bearbeiten
+- Profil deaktivieren
+- Profil archivieren
+- Profil löschen
+- Profile sortieren
+- Favoriten definieren
+- Standardprofil für neue Starts auswählen
+- Profilbezogene Arbeitsverzeichnisse definieren
+- Profilbezogene Startparameter verwalten
+
+Das geschützte Standardprofil darf nicht über die regulären Profilfunktionen gelöscht oder verändert werden.
+
+Die Anzahl der zusätzlichen Profile soll nicht künstlich beschränkt werden.
+
+## 5.2 Account-Anmeldung
+
+Jedes zusätzliche Profil soll den offiziellen Claude-Anmeldevorgang verwenden.
+
+Der Claude Account Manager darf nicht selbst als OAuth-Provider oder inoffizieller Authentifizierungsclient auftreten.
+
+Anforderungen:
+
+- Anmeldung über den offiziellen Claude-Anmeldemechanismus.
+- Unterstützung regulärer Claude-Abonnements.
+- Keine Verpflichtung zur Verwendung eines API-Keys.
+- Keine Extraktion von Access-Tokens.
+- Keine Extraktion von Refresh-Tokens.
+- Keine Speicherung von Passwörtern.
+- Keine Nachbildung proprietärer OAuth-Endpunkte.
+- Keine Manipulation der Token-Lebensdauer.
+- Keine Umgehung von Nutzungslimits oder Abonnementbeschränkungen.
+
+Der Manager soll die jeweilige isolierte Umgebung starten und Claude die Verwaltung der Authentifizierung überlassen.
+
+Eine erfolgreiche Anmeldung darf nur dann als solche angezeigt werden, wenn sie über einen verifizierten und unterstützten Statusmechanismus festgestellt werden kann.
+
+Andernfalls ist der Anmeldestatus als unbekannt zu kennzeichnen.
+
+## 5.3 Claude Code
+
+Claude Code soll für jedes Profil unabhängig gestartet werden können.
+
+Als primärer Ansatz ist die offiziell dokumentierte Umgebungsvariable `CLAUDE_CONFIG_DIR` zu untersuchen.
+
+Beispiel:
+
+```powershell
+$env:CLAUDE_CONFIG_DIR = "C:\Users\User\AppData\Local\ClaudeAccountManager\Profiles\Profile-01\Code"
+claude
+```
+
+Dieses Beispiel beschreibt ausschließlich den konzeptionellen Startmechanismus.
+
+Vor der Implementierung muss überprüft werden, ob die aktuelle Windows-Version von Claude Code über diese Variable tatsächlich alle relevanten Konfigurations- und Authentifizierungsdaten zuverlässig isoliert.
+
+Insbesondere zu untersuchen:
+
+- Konfigurationsdateien
+- OAuth-Anmeldedaten
+- Credential Storage
+- Globale und lokale Einstellungen
+- Projektkonfigurationen
+- Sitzungsverläufe
+- Skills
+- Plugins
+- MCP-Server
+- Hooks
+- Agent-Konfigurationen
+- Berechtigungen
+- Cache-Verzeichnisse
+- Automatische Updates
+- Temporäre Dateien
+
+Die Umgebungsvariable darf ausschließlich im Environment des neu gestarteten Prozesses gesetzt werden.
+
+Nicht zulässig:
+
+- Globale Änderung über `setx`.
+- Permanente Änderung der Benutzerumgebung.
+- Änderung der Systemumgebung.
+- Austausch des bestehenden `.claude`-Verzeichnisses.
+- Umbenennen produktiver Konfigurationsdateien.
+- Kopieren vorhandener Authentifizierungsdaten.
+
+Der Prozessstart soll über eine abstrahierte .NET-Komponente erfolgen, beispielsweise auf Basis von `ProcessStartInfo` mit einem explizit definierten Prozess-Environment.
+
+Es muss überprüft werden, ob Claude Code als EXE, CMD-Shim, npm-Installation oder über einen anderen Installationsmechanismus vorliegt.
+
+## 5.4 Claude Desktop
+
+Claude Desktop stellt eine eigenständige technische Herausforderung dar.
+
+Es darf nicht davon ausgegangen werden, dass die für Claude Code verwendete Profilisolation automatisch auch für Claude Desktop funktioniert.
+
+Vor der Implementierung sind folgende Aspekte zu untersuchen:
+
+- Installationsart
+- MSIX beziehungsweise andere Paketformate
+- Installationspfade
+- AppData-Verzeichnisse
+- Electron-Profilverzeichnisse, sofern relevant
+- Windows Credential Manager
+- DPAPI
+- Windows-Benutzerkontext
+- Single-Instance-Mechanismen
+- Mutex und IPC
+- OAuth-Callback-Mechanismen
+- URL-Protokollhandler
+- Hintergrundprozesse
+- Update-Mechanismen
+- Lokale MCP-Konfigurationen
+- Cowork-Komponenten
+- Prozessabhängigkeiten
+
+Mögliche Isolationsstrategien:
+
+### Strategie A – Native Profilunterstützung
+
+Prüfen, ob Claude Desktop offiziell mehrere unabhängige Profile oder separate Datenverzeichnisse unterstützt.
+
+Diese Strategie ist zu bevorzugen.
+
+### Strategie B – Prozessbezogene Profilisolation
+
+Untersuchen, ob dokumentierte Startparameter oder prozessbezogene Umgebungsvariablen eine zuverlässige Trennung ermöglichen.
+
+Diese Strategie darf nur eingesetzt werden, wenn sowohl die Datenhaltung als auch die Authentifizierung vollständig getrennt bleiben.
+
+### Strategie C – Separate Windows-Benutzerkontexte
+
+Falls keine zuverlässige native Profilisolation möglich ist, separate Windows-Benutzerkonten als stärkere Isolationsgrenze untersuchen.
+
+Dabei sind insbesondere Benutzerfreundlichkeit, interaktive Desktop-Sitzungen, OAuth-Dialoge und Fensterverwaltung zu berücksichtigen.
+
+Windows-Benutzer dürfen nicht automatisch ohne ausdrückliche Zustimmung angelegt werden.
+
+### Strategie D – Virtualisierte Umgebung
+
+Optional kann eine persistente virtuelle Maschine untersucht werden, falls andere Varianten nicht ausreichend sicher oder zuverlässig sind.
+
+Eine virtualisierte Umgebung soll nur als Fallback betrachtet werden.
+
+### Entscheidungsregel
+
+Wenn keine zuverlässige und sichere Desktop-Isolation nachgewiesen werden kann, darf keine experimentelle Manipulation der produktiven Claude-Desktop-Installation erfolgen.
+
+In diesem Fall soll Claude Desktop vorläufig als nicht vollständig unterstützt gekennzeichnet werden, während die Claude-Code-Funktionalität unabhängig davon verfügbar bleibt.
+
+# 6. Drittanbieter-Anwendungen
+
+Auf dem Rechner existieren bereits .NET-10-Anwendungen, die Claude Code verwenden.
+
+Die genaue Integration muss zunächst untersucht werden.
+
+Mögliche Varianten:
+
+- Aufruf von `claude.exe`
+- Aufruf über PowerShell
+- Aufruf über CMD
+- Nutzung von Standard-Ein- und -Ausgabe
+- Nutzung des Headless-Modus von Claude Code
+- Eigene Prozess-Wrapper
+- Eigene OAuth-Autorisierung
+- Andere lokale Integrationsmechanismen
+
+Es ist nicht davon auszugehen, dass diese Anwendungen ein Agent SDK verwenden.
+
+Die bestehenden Anwendungen dürfen ohne ausdrückliche Zustimmung nicht angepasst werden.
+
+## 6.1 Standardverhalten
+
+Alle vorhandenen Anwendungen behalten ihre bisherige Umgebung.
+
+Ein Accountwechsel innerhalb des Claude Account Managers darf keinen Einfluss auf diese Anwendungen haben.
+
+## 6.2 Optionale spätere Integration
+
+Für Anwendungen, die explizit mit einem anderen Claude-Account gestartet werden sollen, kann ein separater Application Launcher implementiert werden.
+
+Mögliche Funktionen:
+
+- Anwendung registrieren
+- EXE-Pfad hinterlegen
+- Arbeitsverzeichnis definieren
+- Startparameter hinterlegen
+- Claude-Profil zuordnen
+- Prozessbezogene Umgebungsvariablen definieren
+- Anwendung mit ausgewähltem Profil starten
+
+Die Profilzuordnung muss explizit erfolgen.
+
+Es darf keine automatische Neuzuordnung bestehender Anwendungen geben.
+
+# 7. Benutzeroberfläche
+
+Die Anwendung soll eine moderne, native Windows-Oberfläche besitzen.
+
+Empfohlene Technologie:
+
+- .NET 10
+- C#
+- WPF
+- MVVM
+- CommunityToolkit.Mvvm
+- Microsoft.Extensions.DependencyInjection
+- Microsoft.Extensions.Logging
+
+WPF wird als Ausgangspunkt empfohlen, da es sich für native Windows-Desktop-Anwendungen mit Systemtray, Prozessverwaltung und langfristiger Wartbarkeit eignet.
+
+Alternativen wie WinUI 3 können untersucht werden, wenn dadurch konkrete technische Vorteile entstehen.
+
+## 7.1 Hauptfenster
+
+Das Hauptfenster soll folgende Bereiche enthalten:
+
+### Dashboard
+
+- Übersicht aller Claude-Profile
+- Geschütztes Standardprofil
+- Laufende Claude-Code-Prozesse
+- Laufende Claude-Desktop-Instanzen
+- Verifizierter Anmeldestatus
+- Profilbezogene Statusinformationen
+- Letzte Nutzung
+- Schnellstartfunktionen
+
+### Profilverwaltung
+
+- Profil hinzufügen
+- Profil bearbeiten
+- Profil konfigurieren
+- Anmeldung starten
+- Profilbezogene Instanzen starten
+- Profilbezogene Instanzen beenden
+- Profilordner öffnen
+
+### Anwendungsverwaltung
+
+- Registrierte Drittanbieter-Anwendungen
+- Optionale Profilzuordnungen
+- Prozessstatus
+- Startkonfigurationen
+
+### Diagnose
+
+- Installationsinformationen
+- Versionsinformationen
+- Prozessübersicht
+- Isolationsstatus
+- Konfigurationspfade
+- Warnungen
+- Bereinigte Diagnoseberichte
+
+### Einstellungen
+
+- Autostart des Managers
+- Sprache
+- Dark Mode / Light Mode
+- Benachrichtigungen
+- Standardprofil für neue Starts
+- Logging
+- Update-Einstellungen
+
+## 7.2 Systemtray
+
+Der Manager soll optional dauerhaft im Windows-Systemtray verfügbar sein.
+
+Beispiel:
+
+```text
+Claude Account Manager
+─────────────────────────────
+Geschütztes Standardprofil
+  Claude Desktop öffnen
+  Claude Code starten
+─────────────────────────────
+Account 2
+  Claude Desktop öffnen
+  Claude Code starten
+─────────────────────────────
+Account 3
+  Claude Desktop öffnen
+  Claude Code starten
+─────────────────────────────
+Neues Profil hinzufügen
+Dashboard öffnen
+Diagnose
+Einstellungen
+Beenden
+```
+
+Wenn eine zugeordnete Instanz bereits läuft, soll sie nach Möglichkeit in den Vordergrund gebracht werden.
+
+Andernfalls wird eine neue Instanz in der entsprechenden Profilumgebung gestartet.
+
+## 7.3 Visuelle Profilunterscheidung
+
+Jedes Profil soll eindeutig erkennbar sein.
+
+Mögliche Merkmale:
+
+- Profilname
+- Individuelle Farbe
+- Individuelles Symbol
+- Account-E-Mail-Adresse
+- Prozess-ID
+- Startzeit
+- Statusanzeige
+
+Es soll jederzeit erkennbar sein, welcher Account beziehungsweise welches Profil für einen neuen Start ausgewählt wurde.
+
+Die tatsächliche Accountidentität darf nicht allein aus dem Profilnamen abgeleitet werden.
+
+# 8. Prozessverwaltung
+
+Eine zentrale Prozessverwaltung soll ausschließlich die vom Manager gestarteten Prozesse verwalten.
+
+Anforderungen:
+
+- Erfassung der Prozess-ID
+- Erfassung der Prozessstartzeit
+- Erfassung des zugeordneten Profils
+- Erfassung des ausführbaren Programms
+- Erfassung des Arbeitsverzeichnisses
+- Prozessüberwachung
+- Erkennung von Prozessbeendigungen
+- Berücksichtigung von Kindprozessen
+- Wiederherstellung der Prozesszuordnung nach einem Neustart des Managers, soweit zuverlässig möglich
+
+Eine Prozess-ID allein reicht wegen möglicher Wiederverwendung nicht zur Identifikation aus.
+
+Es muss zusätzlich die Prozessstartzeit und gegebenenfalls weitere Prozessidentität geprüft werden.
+
+Das Beenden von Prozessen ist ausschließlich für eindeutig zugeordnete Prozesse zulässig und erfordert eine entsprechende Benutzeraktion.
+
+Bestehende produktive Prozesse dürfen lediglich angezeigt, aber nicht automatisch verwaltet oder beendet werden.
+
+# 9. Lokale Datenstruktur
+
+Empfohlene Struktur:
+
+```text
+%LOCALAPPDATA%\ClaudeAccountManager\
+│
+├── Settings\
+│   └── settings.json
+│
+├── Profiles\
+│   ├── profiles.json
+│   │
+│   ├── {ProfileGuid-01}\
+│   │   ├── profile.json
+│   │   ├── Code\
+│   │   ├── Desktop\
+│   │   └── Runtime\
+│   │
+│   └── {ProfileGuid-02}\
+│       ├── profile.json
+│       ├── Code\
+│       ├── Desktop\
+│       └── Runtime\
+│
+├── Applications\
+│   └── applications.json
+│
+├── Diagnostics\
+│
+├── Logs\
+│
+└── Backups\
+```
+
+Die Struktur ist ein Vorschlag und muss nach der technischen Machbarkeitsanalyse gegebenenfalls angepasst werden.
+
+Profilverzeichnisse sollen über unveränderliche GUIDs identifiziert werden.
+
+Dadurch bleiben Verzeichnispfade stabil, auch wenn ein Profil umbenannt wird.
+
+Die bestehende produktive Claude-Konfiguration befindet sich außerhalb des Verwaltungsbereichs des Managers.
+
+# 10. Datenmodell
+
+Beispiel für Profilmetadaten:
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "profile-guid",
+  "displayName": "Claude Account 2",
+  "description": "Separater Entwicklungsaccount",
+  "email": null,
+  "color": "#3B82F6",
+  "isProtected": false,
+  "isEnabled": true,
+  "code": {
+    "enabled": true,
+    "isolationMode": "ProcessEnvironment"
+  },
+  "desktop": {
+    "enabled": false,
+    "isolationMode": "NotValidated"
+  }
+}
+```
+
+Diese Metadaten dürfen keine OAuth-Tokens, Passwörter, API-Keys oder sonstige Zugangsdaten enthalten.
+
+Konfigurationsdateien sollen atomar geschrieben und versioniert werden.
+
+Bei beschädigten Dateien muss eine kontrollierte Wiederherstellung möglich sein.
+
+# 11. Empfohlene Solution-Struktur
+
+```text
+ClaudeAccountManager.sln
+│
+├── src/
+│   ├── CAM.Desktop/
+│   ├── CAM.Core/
+│   ├── CAM.Application/
+│   ├── CAM.Infrastructure/
+│   ├── CAM.Platform.Windows/
+│   ├── CAM.ClaudeCode/
+│   ├── CAM.ClaudeDesktop/
+│   ├── CAM.Diagnostics/
+│   └── CAM.Cli/
+│
+├── tests/
+│   ├── CAM.Core.Tests/
+│   ├── CAM.Application.Tests/
+│   ├── CAM.Infrastructure.Tests/
+│   ├── CAM.Security.Tests/
+│   └── CAM.IntegrationTests/
+│
+├── tools/
+│   └── Diagnostics/
+│
+├── installer/
+│
+└── docs/
+    ├── Architecture.md
+    ├── Security.md
+    ├── IsolationStrategies.md
+    ├── Compatibility.md
+    ├── TestPlan.md
+    └── UserGuide.md
+```
+
+Die Projektstruktur darf für den MVP vereinfacht werden, sofern die Sicherheitsgrenzen und die Trennung der Verantwortlichkeiten erhalten bleiben.
+
+# 12. Zentrale Services
+
+Folgende Services beziehungsweise Interfaces sind vorzusehen:
+
+- `IProfileService`
+- `IProfileRepository`
+- `IProfileIsolationProvider`
+- `IClaudeCodeLauncher`
+- `IClaudeDesktopLauncher`
+- `IProcessLauncher`
+- `IProcessRegistry`
+- `IProcessMonitor`
+- `IInstallationDiscoveryService`
+- `IDiagnosticsService`
+- `IAuthenticationStatusProvider`
+- `IApplicationLauncher`
+- `IProtectedEnvironmentGuard`
+- `IConfigurationService`
+- `IAuditService`
+
+Für nicht unterstützte oder nicht verifizierte Funktionen müssen definierte Fehlerzustände vorhanden sein.
+
+Die Desktop-Oberfläche darf keine direkten sicherheitskritischen Dateisystem- oder Prozessoperationen ausführen.
+
+# 13. Sicherheitskonzept
+
+## 13.1 Protected Environment Guard
+
+Eine zentrale Sicherheitskomponente soll sicherstellen, dass schreibende Operationen ausschließlich innerhalb freigegebener, vom Manager verwalteter Profilverzeichnisse stattfinden.
+
+Vor schreibenden Operationen sind unter anderem zu prüfen:
+
+- Kanonischer Zielpfad
+- Zugehörigkeit zum verwalteten Profil
+- Geschützte Verzeichnisse
+- Symbolische Links
+- Junctions
+- Reparse Points
+- Pfadmanipulationen
+- Unerwartete Verzeichnisumleitungen
+
+Die Sicherheitsprüfung muss auch beim Löschen und bei rekursiven Dateioperationen erfolgen.
+
+## 13.2 Geheimnisse
+
+Der Manager soll grundsätzlich keine Authentifizierungsgeheimnisse selbst verwalten.
+
+Nicht zulässig:
+
+- Tokens im Klartext speichern.
+- Tokens in Logdateien schreiben.
+- Tokens zwischen Profilen kopieren.
+- Credential Stores entschlüsseln.
+- Browser-Cookies extrahieren.
+- Passwörter protokollieren.
+- Authentifizierungsheader erfassen.
+
+Falls Claude selbst Authentifizierungsdaten innerhalb eines isolierten Profils speichert, verbleibt deren Verwaltung vollständig bei Claude.
+
+## 13.3 Berechtigungen
+
+Die Anwendung soll standardmäßig ohne Administratorrechte ausgeführt werden.
+
+Administrative Operationen dürfen nur für klar definierte optionale Funktionen und nach ausdrücklicher Zustimmung erfolgen.
+
+## 13.4 Netzwerk
+
+Der Manager soll keine eigene Cloud-Infrastruktur benötigen.
+
+Standardmäßig:
+
+- Keine Telemetrie.
+- Keine Übertragung von Diagnosedaten.
+- Keine Übertragung von Accountinformationen.
+- Keine Übertragung von Konfigurationsdateien.
+- Keine externen Accountverwaltungsdienste.
+
+## 13.5 Logging
+
+Logs sollen lokal gespeichert werden.
+
+Zu protokollieren sind beispielsweise:
+
+- Profil-ID
+- Prozessstarts
+- Prozessbeendigungen
+- Fehler
+- Zeitstempel
+- Isolationsprüfungen
+- Sicherheitsentscheidungen
+
+Nicht zu protokollieren:
+
+- OAuth-Tokens
+- Passwörter
+- API-Keys
+- Vollständige Authentifizierungsantworten
+- Vertrauliche Prozessargumente
+- Inhalte von Claude-Chats
+- Inhalte von Projektdateien
+
+# 14. Nutzungslimits und Accountstatus
+
+Optional soll der Manager Informationen zu den Nutzungslimits einzelner Accounts anzeigen können.
+
+Mögliche Informationen:
+
+- Abonnementtyp
+- Anmeldestatus
+- Verbleibendes Nutzungskontingent
+- Zeitpunkt einer Kontingentrücksetzung
+- Letzte Nutzung
+
+Diese Funktionen dürfen ausschließlich auf offiziell unterstützten oder zuverlässig dokumentierten Mechanismen basieren.
+
+Keine inoffiziellen Token-Extraktionen oder Nachbildungen proprietärer API-Aufrufe.
+
+Wenn keine geeignete Schnittstelle verfügbar ist, wird der jeweilige Status als nicht verfügbar angezeigt.
+
+Eine automatische Accountrotation zur Umgehung von Nutzungslimits ist ausdrücklich nicht Bestandteil des Projekts.
+
+# 15. Entwicklungsphasen
+
+## Phase 0 – Recherche und Machbarkeitsanalyse
+
+Vor jeder Implementierung:
+
+- Aktuelle offizielle Anthropic-Dokumentation prüfen.
+- Claude-Code-Installationsvarianten unter Windows untersuchen.
+- `CLAUDE_CONFIG_DIR` verifizieren.
+- Authentifizierungsspeicher und Isolationsgrenzen untersuchen.
+- Claude-Desktop-Installationsvarianten untersuchen.
+- Unterstützte Desktop-Profilmechanismen prüfen.
+- OAuth-Callback-Risiken bewerten.
+- Auswirkungen auf bestehende Drittanbieter-Anwendungen untersuchen.
+- Anthropic-Nutzungsbedingungen berücksichtigen.
+
+Ergebnis:
+
+- Technischer Machbarkeitsbericht
+- Quellenverzeichnis
+- Risikomatrix
+- Entscheidung über geeignete Isolationsstrategien
+- Liste offener technischer Fragen
+
+Nicht verifizierte Annahmen müssen ausdrücklich gekennzeichnet werden.
+
+## Phase 1 – Read-only-Diagnosetool
+
+Entwicklung eines rein lesenden PowerShell- oder .NET-Diagnosetools.
+
+Das Tool soll ermitteln:
+
+- Windows-Version
+- Installierte .NET-Versionen
+- Claude-Code-Version
+- Claude-Desktop-Version
+- Installationspfade
+- Installationsarten
+- Laufende Claude-Prozesse
+- Elternprozesse
+- Relevante Konfigurationspfade
+- Existenz relevanter Umgebungsvariablen
+- Hinweise auf MCP-Konfigurationen
+- Hinweise auf Drittanbieter-Integrationen
+- Hinweise auf Authentifizierungsspeicher, ohne deren Inhalte auszulesen
+
+Das Tool darf keine geheimen Werte erfassen.
+
+Es darf keine Anmeldedialoge auslösen, keine Prozesse beenden und keine bestehenden Konfigurationen verändern.
+
+Ausgaben:
+
+- Lesbarer Diagnosebericht
+- Bereinigter JSON-Bericht
+- Zusammenfassung erkannter Risiken
+
+## Phase 2 – Claude-Code-Isolationsprototyp
+
+Entwicklung eines minimalen Prototyps zur Erstellung und Nutzung eines zusätzlichen Claude-Code-Profils.
+
+Voraussetzungen:
+
+- Bestehende Umgebung wurde dokumentiert.
+- Isolationsstrategie wurde bewertet.
+- Keine bekannten kritischen Risiken für die Produktivumgebung.
+- Benutzer hat dem Test ausdrücklich zugestimmt.
+
+Testablauf:
+
+1. Geschütztes Standardprofil erfassen.
+2. Separates Profilverzeichnis anlegen.
+3. Neuen Claude-Code-Prozess mit isolierter Umgebung starten.
+4. Offiziellen Anmeldevorgang für einen zusätzlichen Account durchführen.
+5. Authentifizierungsisolation prüfen.
+6. Bestehende Anmeldung auf unveränderte Funktion prüfen.
+7. Bestehende Drittanbieter-Anwendungen auf unveränderte Funktion prüfen.
+8. Parallele Nutzung beider Accounts testen.
+9. Neustartverhalten prüfen.
+10. Rückbau des Testprofils prüfen.
+
+Keine automatische Abmeldung oder Neuanmeldung des Standardprofils.
+
+## Phase 3 – Claude-Desktop-Isolationsprototyp
+
+Die Desktop-Isolation wird unabhängig vom Claude-Code-Prototyp entwickelt.
+
+Unterschiedliche Strategien sind anhand folgender Kriterien zu bewerten:
+
+- Authentifizierungstrennung
+- Datentrennung
+- Parallele Ausführbarkeit
+- OAuth-Callback-Zuordnung
+- Stabilität
+- Benutzerfreundlichkeit
+- Update-Kompatibilität
+- Ressourcenverbrauch
+- Rückbaubarkeit
+- Auswirkungen auf die Produktivumgebung
+
+Wenn keine sichere Strategie verfügbar ist, wird diese Phase mit einem dokumentierten Machbarkeitsproblem abgeschlossen.
+
+## Phase 4 – MVP der Windows-Anwendung
+
+Implementierung:
+
+- Native .NET-10-Anwendung
+- Profilverwaltung
+- Geschütztes Standardprofil
+- Claude-Code-Launcher
+- Claude-Desktop-Launcher, sofern verifiziert
+- Prozessverwaltung
+- Systemtray
+- Diagnoseansicht
+- Lokales Logging
+- Sicherheitsprüfungen
+
+## Phase 5 – Erweiterte Funktionen
+
+Optional:
+
+- Profilbezogene Projektzuordnung
+- Drittanbieter-Application-Launcher
+- Favoriten
+- Tastenkombinationen
+- Profilbezogene Arbeitsverzeichnisse
+- Statusüberwachung
+- Verifizierte Nutzungsinformationen
+- Export und Import von Profilmetadaten
+- Sicherung der Manager-Konfiguration
+- Gemeinsame, ausdrücklich freigegebene Skills oder MCP-Konfigurationen
+
+Gemeinsame Konfigurationen dürfen keine Authentifizierungsdaten enthalten und müssen standardmäßig deaktiviert sein.
+
+## Phase 6 – Installer und Veröffentlichung
+
+- Windows-Installer
+- Versionsverwaltung
+- Deinstaller
+- Optionaler Autostart
+- Update-Konzept
+- Dokumentation
+- Kompatibilitätsmatrix
+- Sicherheitsdokumentation
+- Reproduzierbarer Build
+
+Die Deinstallation darf keine bestehende Claude-Installation oder produktive Drittanbieter-Konfiguration entfernen.
+
+# 16. Teststrategie
+
+## Funktionale Tests
+
+- Profil erstellen.
+- Profil bearbeiten.
+- Profil umbenennen.
+- Profil deaktivieren.
+- Claude Code mit ausgewähltem Profil starten.
+- Mehrere Profile gleichzeitig verwenden.
+- Zwischen laufenden Instanzen wechseln.
+- Prozessstatus korrekt anzeigen.
+- Manager neu starten.
+- Profilbezogene Einstellungen wiederherstellen.
+
+## Isolationstests
+
+- Account A und Account B bleiben getrennt.
+- Anmeldung von Account B verändert Account A nicht.
+- Abmeldung von Account B verändert Account A nicht.
+- Profilbezogene Einstellungen bleiben getrennt.
+- Sitzungsverläufe bleiben getrennt.
+- MCP-Konfigurationen bleiben getrennt.
+- Laufende Drittanbieter-Anwendungen behalten ihre bisherige Autorisierung.
+- Neue Prozesse erhalten ausschließlich die vorgesehene Umgebung.
+- OAuth-Callbacks werden dem richtigen Profil zugeordnet.
+
+## Sicherheitstests
+
+- Zugriff auf geschützte Verzeichnisse wird verhindert.
+- Manipulierte Profilpfade werden abgelehnt.
+- Junctions und symbolische Links können die Sicherheitsgrenzen nicht umgehen.
+- Geschütztes Profil kann nicht gelöscht werden.
+- Logs enthalten keine Geheimnisse.
+- Fremde Prozesse werden nicht beendet.
+- Prozess-ID-Wiederverwendung führt nicht zu falscher Prozesszuordnung.
+- Fehlerhafte Konfigurationen führen zu einem sicheren Abbruch.
+
+## Regressionstests
+
+- Bestehendes Claude Desktop funktioniert weiterhin.
+- Bestehendes Claude Code funktioniert weiterhin.
+- Bestehende OAuth-Anmeldung bleibt gültig.
+- Bestehende .NET-10-Anwendungen funktionieren weiterhin.
+- Bestehende MCP-Server funktionieren weiterhin.
+- Manager-Updates verändern die Produktivumgebung nicht.
+- Manager-Deinstallation verändert die Produktivumgebung nicht.
+
+## Fehlerszenarien
+
+- Abbruch eines Anmeldevorgangs.
+- Ungültige Anmeldung.
+- Abgelaufene Sitzung.
+- Netzwerkunterbrechung.
+- Fehlende Claude-Installation.
+- Claude-Update.
+- Manager-Absturz.
+- Windows-Neustart.
+- Beschädigte Profilkonfiguration.
+- Fehlende Dateiberechtigungen.
+- Bereits laufende Instanz.
+- Nicht eindeutig zuordenbarer Prozess.
+
+# 17. Abnahmekriterien
+
+Der MVP gilt erst dann als erfolgreich, wenn folgende Kriterien erfüllt sind:
+
+1. Mindestens zwei unterschiedliche Claude-Code-Accounts können unabhängig voneinander verwendet werden.
+2. Die bestehende Claude-Code-Anmeldung bleibt unverändert.
+3. Die bestehenden Drittanbieter-Anwendungen funktionieren weiterhin.
+4. Der Manager verändert keine globalen Authentifizierungsdaten.
+5. Profile können komfortabel über die Benutzeroberfläche oder das Systemtray gestartet werden.
+6. Laufende Instanzen können eindeutig zugeordnet werden.
+7. Ein Accountwechsel verändert keine bereits laufenden Sitzungen.
+8. Der Manager speichert selbst keine OAuth-Tokens.
+9. Die Anwendung funktioniert standardmäßig ohne Administratorrechte.
+10. Fehler führen nicht zur Beschädigung der Produktivumgebung.
+11. Der Manager kann vollständig deinstalliert werden, ohne bestehende Claude-Anwendungen zu beeinträchtigen.
+12. Claude Desktop wird nur dann als unterstützt ausgewiesen, wenn die Isolation tatsächlich nachgewiesen wurde.
+
+# 18. Nicht Bestandteil des Projekts
+
+- Umgehung von Claude-Nutzungslimits.
+- Automatische Rotation von Accounts bei ausgeschöpftem Kontingent.
+- Manipulation von Abonnements.
+- Reverse Engineering geschützter Authentifizierungsmechanismen.
+- Extraktion fremder Zugangsdaten.
+- Austausch globaler OAuth-Tokens.
+- Eigene Implementierung des Claude-OAuth-Providers.
+- Automatische Veränderung bestehender Drittanbieter-Anwendungen.
+- Automatische Migration der produktiven Claude-Installation.
+- Cloudbasierte Verwaltung von Claude-Accounts.
+
+# 19. Verbindliche Arbeitsanweisung für Codex
+
+Arbeite als Senior Software Architect, Senior .NET Engineer und Security Engineer.
+
+Das Projekt soll professionell, modular, nachvollziehbar und langfristig wartbar entwickelt werden.
+
+Gehe nicht davon aus, dass sämtliche vorgeschlagenen Isolationsmechanismen technisch bereits verifiziert sind.
+
+Beginne mit einer Analyse der vorhandenen Umgebung und der aktuellen offiziellen Dokumentation.
+
+Erstelle zunächst:
+
+1. `README.md`
+2. `docs/Architecture.md`
+3. `docs/Security.md`
+4. `docs/IsolationStrategies.md`
+5. `docs/Compatibility.md`
+6. `docs/TestPlan.md`
+7. `docs/ImplementationPlan.md`
+8. `docs/DecisionLog.md`
+9. Ein rein lesendes Diagnosetool für Windows 11.
+
+Dokumentiere technische Entscheidungen in Architecture Decision Records (ADRs).
+
+Trenne dabei ausdrücklich:
+
+- Verifizierte Fakten
+- Dokumentierte Herstellerfunktionen
+- Technische Annahmen
+- Experimentelle Ansätze
+- Offene Fragen
+- Sicherheitsrisiken
+
+Führe zunächst keine Änderungen an der bestehenden Claude-Installation durch.
+
+Insbesondere dürfen keine Login- oder Logout-Kommandos gegen die bestehende Installation ausgeführt werden.
+
+Starte keine experimentellen Claude-Desktop-Instanzen, solange deren Auswirkungen auf die produktive Umgebung nicht geklärt sind.
+
+Führe keine Tests durch, die vorhandene Autorisierungen verändern könnten.
+
+Erstelle vor Beginn jeder risikobehafteten Phase einen Testplan mit Rückbaustrategie und hole eine ausdrückliche Freigabe des Benutzers ein.
+
+Implementiere die Anwendung anschließend schrittweise.
+
+Jede Phase muss:
+
+- Kompilierbar sein.
+- Automatisierte Tests enthalten.
+- Dokumentiert sein.
+- Einen nachvollziehbaren Änderungsumfang besitzen.
+- Unabhängig überprüfbar sein.
+- Einen sicheren Fehlerzustand besitzen.
+
+Keine sicherheitskritischen Funktionen dürfen lediglich durch Platzhalter als erfolgreich dargestellt werden.
+
+Bei technischen Unsicherheiten muss die Implementierung kontrolliert gestoppt und die offene Frage dokumentiert werden.
+
+**Die Sicherheit der bestehenden produktiven Claude-Umgebung hat Vorrang vor Funktionsumfang, Komfort und Entwicklungsgeschwindigkeit.**
+
+# 20. Erster konkreter Arbeitsauftrag
+
+Beginne ausschließlich mit Phase 0 und Phase 1.
+
+Erstelle die initiale Projektdokumentation, untersuche die technischen Voraussetzungen und entwickle das rein lesende Diagnosetool.
+
+Lege anschließend einen Bericht vor, der folgende Fragen beantwortet:
+
+- Wie ist Claude Code aktuell installiert?
+- Welche Isolationsmöglichkeiten sind offiziell unterstützt?
+- Isoliert `CLAUDE_CONFIG_DIR` unter Windows auch die Authentifizierung vollständig?
+- Welche Auswirkungen könnten zusätzliche Anmeldungen auf bestehende Drittanbieter-Anwendungen haben?
+- Welche sicheren Möglichkeiten bestehen für mehrere Claude-Desktop-Instanzen?
+- Welche Isolationsstrategie wird empfohlen?
+- Welche Risiken bestehen?
+- Welche Funktionen können im MVP zuverlässig umgesetzt werden?
+- Welche Funktionen benötigen weitere Untersuchungen?
+- Wie sieht der konkrete Implementierungsplan aus?
+
+Warte anschließend auf die Freigabe zur Umsetzung des Claude-Code-Isolationsprototyps.
+
+**Leitprinzip: Profile isolieren, niemals produktive Identitäten austauschen.**

@@ -1,0 +1,21 @@
+{
+  "name": "claude-profile-manager",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Read-only Claude environment diagnostics — phases 0 and 1",
+  "license": "MIT",
+  "main": "dist/main.js",
+  "scripts": {
+    "preinstall": "node tools/check-project.cjs",
+    "check:project": "node tools/check-project.cjs",
+    "build": "npm run check:project && tsc && node tools/copy-assets.cjs",
+    "start": "npm run build && electron .",
+    "diagnose": "npm run build && node dist/cli.js",
+    "test": "npm run build && node --test dist/tests/*.test.js",
+    "check": "tsc --noEmit",
+    "test:source": "node --import ./tools/source-loader.mjs --test src/tests/*.test.ts",
+    "diagnose:source": "node --import ./tools/source-loader.mjs src/cli.ts"
+  },
+  "engines": { "node": ">=22" },
+  "devDependencies": { "@types/node": "^22.0.0", "electron": "^40.0.0", "typescript": "^5.9.0" }
+}
