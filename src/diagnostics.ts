@@ -3,6 +3,7 @@ import { lstat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { Report, PathHint, Installation } from './model';
+import { relevantProcesses } from './process-tree';
 
 export const ENV_NAMES = ['CLAUDE_CONFIG_DIR', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_BASE_URL', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY'] as const;
 
@@ -43,7 +44,7 @@ export async function collectDiagnostics(): Promise<Report> {
   const report: Report = {
     schemaVersion: 1, collectedAt: new Date().toISOString(), platform: process.platform,
     osVersion: `${os.type()} ${os.release()} ${os.arch()}`, authentication: 'unknown',
-    installations: [], processes: [], paths: [], dotnet: [], risks: [],
+    installations: [], processes: [], processObservation: 'unavailable', paths: [], dotnet: [], risks: [],
     environment: ENV_NAMES.map(name => ({ name, present: Object.hasOwn(process.env, name) })),
     limitations: ['Authentication status is unknown; no credential contents are read.', 'No Claude command is executed. Binary versions may be unknown.', 'Configuration presence does not establish active MCP servers.', 'Only the current user and known locations are inspected. No recursive project scan.', 'No account isolation, login, logout, process termination or session launching is implemented.']
   };
@@ -68,6 +69,7 @@ export async function collectDiagnostics(): Promise<Report> {
       const raw = JSON.parse((await runUtility(shell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-File', path.join(__dirname, 'collect-windows.ps1')])).replace(/^\uFEFF/, ''));
       report.installations = raw.installations || [];
       report.processes = raw.processes || [];
+      report.processObservation = raw.processObservation === 'available' ? 'available' : 'unavailable';
       report.dotnet = raw.dotnet || [];
       report.limitations.push(...(raw.limitations || []));
     } catch { report.limitations.push('Windows metadata collection failed or timed out (possibly script execution policy or OS permissions); report is partial. No policy was changed.'); }
@@ -82,9 +84,8 @@ export async function collectDiagnostics(): Promise<Report> {
     try {
       const lines = (await runUtility('/bin/ps', ['-axo', 'pid=,ppid=,comm='])).trim().split('\n');
       const rows = lines.map(line => /^\s*(\d+)\s+(\d+)\s+(.+)$/.exec(line)).filter(m => m !== null);
-      const selected = rows.filter(m => /(^|\/)claude(?:\s|$|[-.])/i.test(m[3]));
-      const parents = new Set(selected.map(m => Number(m[2])));
-      report.processes = rows.filter(m => selected.includes(m) || parents.has(Number(m[1]))).map(m => ({ pid: Number(m[1]), parentPid: Number(m[2]), name: path.basename(m[3]), started: 'unknown' }));
+      report.processes = relevantProcesses(rows.map(m => ({ pid: Number(m[1]), parentPid: Number(m[2]), name: path.basename(m[3]), started: 'unknown' })));
+      report.processObservation = 'available';
     } catch { report.limitations.push('Process metadata unavailable.'); }
     report.limitations.push('Linux/macOS adapter is implemented but not validated on a native host. .NET and packaged desktop discovery remain partial.');
   } else report.limitations.push('Unsupported host platform.');

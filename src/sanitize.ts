@@ -15,6 +15,7 @@ export function sanitize(report: Report, home = os.homedir()): Report {
     schemaVersion: 1, collectedAt: report.collectedAt, platform: clean(report.platform), osVersion: clean(report.osVersion), authentication: 'unknown',
     installations: report.installations.map(i => ({ product: i.product, path: clean(i.path), kind: clean(i.kind), version: version(i.version) })),
     processes: report.processes.map(p => ({ pid: p.pid, parentPid: p.parentPid, name: clean(p.name), started: p.started })),
+    processObservation: report.processObservation === 'available' ? 'available' : 'unavailable',
     paths: report.paths.map(p => ({ label: clean(p.label), path: clean(p.path), state: p.state })),
     environment: report.environment.map(e => ({ name: e.name, present: e.present })),
     dotnet: report.dotnet.map(clean), risks: report.risks.map(r => ({ code: r.code, severity: r.severity, message: clean(r.message) })), limitations: report.limitations.map(clean)

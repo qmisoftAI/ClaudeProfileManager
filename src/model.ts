@@ -15,6 +15,7 @@ export interface Report {
   authentication: 'unknown';
   installations: Installation[];
   processes: ProcessInfo[];
+  processObservation: 'available' | 'unavailable';
   paths: PathHint[];
   environment: { name: string; present: boolean }[];
   dotnet: string[];

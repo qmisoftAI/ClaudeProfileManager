@@ -7,7 +7,7 @@ import { inspectPath, evaluateRisks, readable } from '../diagnostics';
 import { sanitize } from '../sanitize';
 import type { Report } from '../model';
 
-const fixture = (): Report => ({ schemaVersion: 1, collectedAt: '2026-12-30T00:00:00Z', platform: 'win32', osVersion: 'Windows', authentication: 'unknown', installations: [], processes: [], paths: [], environment: [], dotnet: [], risks: [], limitations: [] });
+const fixture = (): Report => ({ schemaVersion: 1, collectedAt: '2026-12-30T00:00:00Z', platform: 'win32', osVersion: 'Windows', authentication: 'unknown', installations: [], processes: [], processObservation: 'unavailable', paths: [], environment: [], dotnet: [], risks: [], limitations: [] });
 test('exports redact home, email and token-shaped paths; discard unexpected secret fields', () => {
   const r = fixture();
   r.paths.push({ label: 'config', path: 'C:\\Users\\Alice\\user@example.com\\sk-ant-secret', state: 'present' });

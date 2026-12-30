@@ -1,5 +1,29 @@
 # Validation record — 2026-12-30
 
+## Process tree, preparation wizard, settings preview and readiness follow-up
+
+The latest build passed 24 compiled tests: 23 passed, 1 skipped for restricted link creation, 0 failures. Renderer/UI-harness JavaScript syntax checks and the Windows collector's PowerShell parse check passed. `git diff --check` passed with normal LF/CRLF notices. Coverage now includes descendants and labelled parent context, identity-bound aliases, cyclic/missing parents, ancestor-preserving filters, validated security summaries, nonfatal readiness gates/overrides and restricted JSON preview/redaction. The settings integration fixture verifies unchanged bytes and missing, invalid and oversized inputs.
+
+The first-start checks remain independent of successful Claude discovery. Readiness failures are shown, not intentionally fatal to startup. The recorded Electron baseline flags the still-installed 40.10.6 dependency; a user override is scoped to the app run and does not resolve that security finding. Account verification, real sandbox enforcement, isolated launches, Playwright integration and rule synchronization are not implemented. The wizard records preferences only.
+
+The hidden Electron harness has been updated for the tree, alias editing, preparation wizard, remembered security summary and stale observations. Its last execution attempt exited before the harness ran; no acceptance pass for these new flows is claimed. Native interaction testing remains necessary. The user's supplied screenshot demonstrates the preceding overview rendered in their Windows environment; it does not validate the subsequent tree, wizard or startup flows.
+
+The requested screenshot could not be copied through the attachment service because it reported an unavailable Work workspace. No broken image reference was inserted. The proposed local asset path is docs/images/sessions-overview.webp, pending the actual file. Git staging/commit is subject to the session's .git write restriction; report the actual command outcome rather than assuming a commit was created.
+
+RulesSharing.md records official-source research and the recommendation for opt-in pinned rule copies, not a synchronization implementation. SecurityWizard.md separates preference, enforcement and environment-verification states and records Playwright/browser-state isolation limitations.
+
+## Live session overview follow-up
+
+The home UI now provides read-only process observations, explicit local drafts, active highlighting, keyboard selection, search/filters and unavailable account-limit fields. The user selected this read-only scope; no isolation launcher was enabled.
+
+`npm test` successfully compiled the application and ran 16 tests: 15 passed, 1 skipped because link creation is not permitted, 0 failures. `npm run check` also passed. JavaScript syntax checks passed for the renderer and UI harness. New tests cover parent exclusion, failed versus empty observation, PID/start-time continuity, unknown timestamps, draft restoration/validation, no artificial row cap and filtering without mutating peers.
+
+`npm run test:ui` compiled successfully but the installed Electron executable exited with code 1 before the acceptance harness ran, with no useful runtime diagnostic output. No UI acceptance pass or screenshot is claimed. Native visual review, keyboard/focus review and dialog/persistence acceptance remain pending on a host that can start Electron. The isolated test harness is available at tools/ui-smoke.cjs and does not launch Claude.
+
+The installed dependency is still Electron 40.10.6. The user's audit report identified high-severity advisories and proposed 45.8.3. That upgrade has not been installed or validated; the renderer changes do not resolve the dependency finding. This is a known release blocker.
+
+Repository documentation and future commit/PR text default to English. The CRA document was translated while preserving its source-review record. The original concept is retained as a historical specification.
+
 ## Follow-up after user dependency installation
 
 The user successfully ran npm install and supplied the resulting audit/script warnings. A package-lock.json and local dependencies are now present, including Electron 40.10.6 and TypeScript 5.9.3. TypeScript `--noEmit` passed. `npm test` successfully compiled the application, copied bundled assets and ran the compiled tests: 6 passed, 1 skipped for unavailable link creation, 0 failed. These results supersede the earlier dependency/build blocker below.

@@ -13,6 +13,7 @@
     "diagnose": "npm run build && node dist/cli.js",
     "test": "npm run build && node --test dist/tests/*.test.js",
     "check": "tsc --noEmit",
+    "test:ui": "npm run build && electron tools/ui-smoke.cjs",
     "test:source": "node --import ./tools/source-loader.mjs --test src/tests/*.test.ts",
     "diagnose:source": "node --import ./tools/source-loader.mjs src/cli.ts"
   },

@@ -1,5 +1,15 @@
 # Compatibility
 
+## Version evidence
+
+| Product/version | Evidence | Status |
+|---|---|---|
+| Claude Code Windows product version 2.1.319.0 | Executable metadata observed locally; no CLI invocation | Detection evidence only, not a launch/isolation certification |
+| Other Code versions | Heuristic metadata adapters | No verified runtime range |
+| Claude Desktop | Known-path/package hints where accessible | Isolation unsupported/unvalidated |
+
+The README lists this evidence explicitly. Manufacturer documentation for instruction loading is version-dependent; do not generalize a newer documented feature to an older detected executable. RulesSharing.md separates that research from local tests.
+
 | Area | Windows | Linux | macOS |
 |---|---|---|---|
 | Electron/TypeScript source | Implemented | Implemented | Implemented |

@@ -1,16 +1,32 @@
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-$result = @{ installations = @(); processes = @(); dotnet = @(); limitations = @() }
+$result = @{ installations = @(); processes = @(); processObservation = 'unavailable'; dotnet = @(); limitations = @() }
 # No command lines, environment blocks, credential APIs or config contents are requested.
 try {
     $all = @(Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,Name,CreationDate)
     $claude = @($all | Where-Object { $_.Name -match '^claude([.-].*)?\.exe$' })
-    $parentIds = @($claude | ForEach-Object { $_.ParentProcessId })
-    $result.processes = @($all | Where-Object { $_ -in $claude -or $_.ProcessId -in $parentIds } | ForEach-Object {
+    $included = [System.Collections.Generic.HashSet[int]]::new()
+    $children = @{}
+    foreach ($process in $all) {
+        $parentKey = [int]$process.ParentProcessId
+        if (-not $children.ContainsKey($parentKey)) { $children[$parentKey] = [System.Collections.Generic.List[object]]::new() }
+        $children[$parentKey].Add($process)
+    }
+    $queue = [System.Collections.Generic.Queue[int]]::new()
+    foreach ($process in $claude) { if ($included.Add([int]$process.ProcessId)) { $queue.Enqueue([int]$process.ProcessId) } }
+    while ($queue.Count -gt 0) {
+        $parentKey = $queue.Dequeue()
+        foreach ($child in $children[$parentKey]) {
+            if ($null -ne $child -and $included.Add([int]$child.ProcessId)) { $queue.Enqueue([int]$child.ProcessId) }
+        }
+    }
+    foreach ($process in $claude) { [void]$included.Add([int]$process.ParentProcessId) }
+    $result.processes = @($all | Where-Object { $included.Contains([int]$_.ProcessId) } | ForEach-Object {
         $started = 'unknown'
         if ($_.CreationDate) { $started = $_.CreationDate.ToUniversalTime().ToString('o') }
         @{ pid = [int]$_.ProcessId; parentPid = [int]$_.ParentProcessId; name = $_.Name; started = $started }
     })
+    $result.processObservation = 'available'
 } catch { $result.limitations += 'Windows process metadata inaccessible.' }
 try {
     $commands = @(Get-Command claude.exe,claude.cmd,claude.ps1 -CommandType Application,ExternalScript -All -ErrorAction SilentlyContinue)

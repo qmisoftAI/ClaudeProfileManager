@@ -1,117 +1,113 @@
 # ClaudeProfileManager
 
-Public MIT-licensed leisure-time project without monetisation. See the [non-binding CRA information (German)](docs/CRA.md) for general orientation on internal use and third-party distribution. This information does not alter the MIT licence or certify regulatory compliance.
+A local Electron/TypeScript workspace for observing Claude processes, preparing session/profile drafts and understanding the existing environment. Designed for Windows, Linux and macOS, with platform-specific validation required.
 
-## Purpose
+Public, MIT-licensed and developed in the author's spare time without monetisation, with the aim of helping others. [Repository](https://github.com/qmisoftAI/ClaudeProfileManager) · [MIT License](LICENSE) · [Non-binding CRA information](docs/CRA.md).
 
-ClaudeProfileManager aims to make multiple Claude accounts easier to use side by side while preserving an existing working environment. It is intended for people who want to keep personal, work or other explicitly separated sessions available without repeatedly changing the account of a shared installation.
+## Implemented features
 
-The planned interaction is session-based: selecting a session chooses where a new instance will run or focuses an existing instance. It must not change the identity of processes that are already running. Unselected sessions remain active. Claude Code and Claude Desktop require independent isolation strategies; support for one does not establish support for the other.
-
-Repository: [qmisoftAI/ClaudeProfileManager](https://github.com/qmisoftAI/ClaudeProfileManager).
-
-## Current functionality
-
-This repository currently provides a read-only diagnostic foundation, not a working multi-account launcher.
-
-| Component | Available now |
+| Feature | Current behavior |
 |---|---|
-| Desktop interface | Local Electron diagnostic interface with collection and report export; graphical acceptance testing pending |
-| CLI | Readable text or schema-versioned JSON diagnostics |
-| Windows discovery | Known Code/Desktop installation candidates, executable version metadata, .NET runtime directories, process and parent metadata when permitted |
-| Configuration hints | Existence of selected configuration, credential and MCP-related paths; contents are never read |
-| Environment hints | Presence of an allowlisted set of variables; values are not collected |
-| Risk reporting | Unverified isolation, unsupported Desktop isolation, incomplete detection and possible authentication environment conflicts |
-| Research and design | Feasibility findings, source references, architecture decisions, security boundaries and later-phase test plan |
-| Automated verification | TypeScript compilation, diagnostic/sanitization tests and a repository layout check |
+| Live process tree | Claude processes, their child processes and deeper descendants, with immediate parent context where available. Unrelated sibling applications are excluded. |
+| Process aliases | Save a local human-readable name while retaining executable, PID and reported parent information. Persistent aliases use PID plus start time; unknown-start aliases expire at the next successful observation. |
+| Tree navigation | Expand/collapse branches, expand/collapse all, search by alias/executable/PID, and filter Claude processes or subprocesses. Matching descendants retain ancestor context. Arrow keys support navigation. |
+| Active selection | Contrasting row, coloured left border and Active badge. Selection does not stop or change other processes, verify an account or focus an external application. |
+| Preparation wizard | Name/colour, optional default-folder note, preferred tool access, network preference and final review. Saves local drafts only. |
+| Reusable security summary | After completing the wizard, the next creation starts with a summary of saved choices and a Review / change action. Saved choices are not proof of enforcement. |
+| Startup checks | Automatic platform, bundled-runtime, recorded Electron baseline, Claude discovery, process-visibility and local-storage checks. Problems are listed without intentionally aborting the app. |
+| Explicit readiness overrides | Affected actions are blocked until checks pass or the user acknowledges an override for the current app run. Errors stay visible; rerunning checks clears the override. |
+| Account limits and verification | Allowance, reset time and plan/model access remain unavailable/unverified. Verification controls explain why they are disabled when no account/status provider is connected. |
+| Selected-folder settings view | Explicit read-only preview of `.claude/settings.json` and `.claude/settings.local.json`, showing only allowlisted values and summary counts. |
+| Diagnostics and CLI | Installation candidates, version metadata, process observations, selected path existence, environment-variable presence, risks, and sanitized JSON/text reports. |
 
-Missing permissions or unsupported installation layouts produce partial results. A detected credential file is not proof of a valid login. File metadata is not proof of executable authenticity. Authentication status remains **unknown**.
+This is a **Phase 0/1 foundation**, not a working isolated multi-account launcher. It does not create authenticated profiles, start Claude, perform login/logout, control existing processes or apply sandbox preferences. No artificial row limit is imposed; operating-system and storage resources remain practical limits.
 
-## Protected environment
+## Quick start
 
-Existing Claude installations, credentials, settings, MCP configuration and third-party integrations have priority over new functionality. The manager does not copy tokens, swap global accounts, trigger automatic logout, terminate existing processes or change global environment variables. Official Claude clients remain responsible for authentication.
-
-No session launching, account login, isolation experiment, profile CRUD, tray session switching or third-party application launcher is included in this phase. Features that have not been verified are not represented as supported.
-
-## Platform status
-
-The public implementation uses Electron and TypeScript and targets Windows, Linux and macOS. Platform-specific integration must be validated independently.
-
-| Platform | Present state |
-|---|---|
-| Windows | Main diagnostic implementation; local compilation and tests passed, with restricted metadata access and one skipped link test |
-| Linux | Basic path/process adapter implemented; native validation and broader package discovery pending |
-| macOS | Basic path/process and application-bundle hints implemented; native validation pending |
-
-Full Claude Code authentication isolation has not been demonstrated on the local installation. The documentation identifies a candidate mechanism and authentication-specific exceptions. Independent Claude Desktop isolation remains unvalidated.
-
-## Roadmap
-
-1. **Phase 0 — research:** document official mechanisms, assumptions, risks and unresolved questions.
-2. **Phase 1 — diagnostics:** inspect the existing environment without altering it. This is the current implementation scope.
-3. **Phase 2 — Claude Code prototype:** only after explicit approval and an isolation test/rollback plan.
-4. **Phase 3 — Desktop investigation:** independently establish a supported isolation boundary or retain an unsupported status.
-5. **Later MVP:** profile metadata, simultaneous sessions, process ownership, session selection/focus, tray integration and optional explicit third-party assignments after validation.
-
-The prototype and later MVP criteria in `concept.txt` are not met by the diagnostic foundation alone.
-
-Electron/TypeScript session manager for Windows, Linux and macOS. This initial release implements **Phase 0 (feasibility)** and **Phase 1 (read-only diagnostics)** only.
-
-The existing Claude environment is the protected default. Diagnostics never start Claude, trigger login/logout, inspect credential contents, change global environment variables, or stop existing processes. Authentication status is always unknown. Selecting sessions and launching isolated processes belong to later phases.
-
-## Development
-
-Requires Node.js 22+ and npm. Run from this project directory:
+Requires Node.js 22+ and npm for development. All project tools are local dependencies.
 
 ```powershell
-npm install
+npm ci
 npm test
 npm start
 ```
 
-If the nvm shim reports no active version, select an already installed Node version in your terminal, or invoke its `node.exe` and `npm.cmd` directly with that version directory on PATH. The application does not modify nvm settings.
+Use `npm install` when intentionally changing dependencies and updating the root lockfile. If an nvm shim reports no active Node version, select an installed version in your terminal; the app does not change nvm configuration. Review Electron's installation script before approving it if your npm policy blocks lifecycle scripts.
 
-```powershell
-npm run diagnose
-npm run diagnose -- --json
-```
+| Command | Purpose |
+|---|---|
+| `npm run build` | Check repository layout, compile TypeScript and copy UI/collector assets to `dist/` |
+| `npm run check` | TypeScript check without output |
+| `npm test` | Build and run automated tests |
+| `npm run test:ui` | Isolated hidden Electron renderer acceptance test with synthetic fixtures |
+| `npm run diagnose` | Build and print a readable diagnostic report |
+| `node dist/cli.js --json` | Print sanitized JSON without npm/build banners after a build |
+| `npm run check:project` | Check for nested npm projects, workspaces and Git submodules |
 
-For machine-readable stdout without npm/build banners, first run `npm run build`, then `node dist/cli.js --json`. The CLI writes only to stdout. The desktop UI exports on request to `reports/`. Electron cache, logs, dependency caches used during setup and session data are under `.runtime/`. Reports are ignored by Git. Local installation paths and process names can still be sensitive: review reports before sharing.
+## Using the workspace
 
-Windows diagnostics inspect OS/process metadata, executable version resources, PATH command candidates, Appx registrations, known desktop paths, runtime directory versions, configuration-file existence and environment-variable presence. No file contents from Claude configurations are read. Versions without readable metadata remain unknown; npm shims are never executed. Linux/macOS implement basic paths/process discovery but require native validation. Absence of a result is not proof of absence of an installation.
+At first startup, review the environment-check summary. Failure keeps the interface open and diagnostics accessible. An override allows retrying supported actions despite readiness issues; it cannot fix unavailable OS permissions, make storage writable, enable an absent launcher, establish account identity or disable protection of the production environment. The recorded Electron version floor is not a fresh online vulnerability audit.
 
-See [Feasibility](docs/Feasibility.md), [Architecture](docs/Architecture.md), [Security](docs/Security.md), [Compatibility](docs/Compatibility.md), [Test plan](docs/TestPlan.md) and [Decision log](docs/DecisionLog.md).
+The home view shows observed process relationships, not verified account or conversation mappings. Several processes may belong to one Claude session. Counters distinguish Claude processes from subprocesses. Refreshes are sequential with an eight-second delay after completion, pausing when the document is hidden or Diagnostics is selected. Failed observations retain previous rows as **Status unknown**. Successful empty observations are shown separately.
 
-The original `concept.txt` remains unchanged. Later user decisions replace .NET/WPF with Electron/TypeScript and set the current project directory to `C:\Users\Qa46\Documents\ChatGPT\ClaudeProfileManager`.
+Use **New session** or **Ctrl/Cmd+N** to open the preparation wizard. A profile describes an environment/account; a session is a running instance. The current wizard prepares metadata for that later model. A default folder is a note, not a verified process working directory, and choosing a security preference does not apply it to a process.
 
-## Current validation limits
+The wizard offers read-only, scoped development and isolated-debug/Playwright preferences. The last is a planned task mode, not a shipped Playwright integration or a verified isolated environment. The review page shows that no account is connected and no process is launched. Subsequent runs show the saved security summary first.
 
-After the user installed dependencies, TypeScript checking, compilation and compiled tests passed (6 passed, 1 link-creation test skipped). Graphical UI validation and a reported high-severity dependency audit finding remain pending; see [Validation](docs/Validation.md). With Node 24.22+ you can run `npm run test:source` and `npm run diagnose:source -- --json` without downloading packages. These source tests do not type-check the project. PowerShell execution policies and metadata permissions are respected; blocked collection produces an explicit partial report.
+To inspect settings, choose **Inspect project settings** in a row's details or **Choose project folder** under Diagnostics. The native picker authorizes that folder explicitly. The viewer reads only the two known Claude JSON files, limits their size, refuses linked paths, handles malformed/inaccessible files and never modifies them. Environment values, commands, permission-rule contents and unknown/custom strings are hidden. Displayed values are declarations from those files, not a calculation of effective settings across all configuration layers. Codex TOML files are outside this viewer.
+
+Sessions on the same account share that account's usage allowance. Creating a draft or new conversation does not grant a new quota. Account verification remains unavailable until there is an explicitly linked account and a supported, validated status mechanism. Running processes and credential-file presence are not evidence of a valid login.
+
+## Claude version compatibility evidence
+
+| Product / version | Evidence | What remains unverified |
+|---|---|---|
+| Claude Code, Windows file version `2.1.319.0` | Detected at `<HOME>/.local/bin/claude.exe` using executable metadata. The CLI was not executed. | Launch behavior, account isolation, status verification and rule loading |
+| Other Claude Code versions on Windows | Heuristic process/path discovery is implemented; no tested version range is established. | Native/runtime compatibility and version-dependent features |
+| Claude Code on Linux/macOS | Basic adapters implemented; native validation pending. | Runtime behavior, complete discovery and isolation |
+| Claude Desktop, any version | Known Windows paths/Appx and limited macOS bundle hints are inspected when accessible. | Independent multi-account isolation; support is not claimed |
+
+Detected does not mean tested or certified. Vendor-documented features and minimum versions are research evidence, not local acceptance results. The [compatibility document](docs/Compatibility.md) and [validation record](docs/Validation.md) describe the limits. No blanket “all Claude versions supported” claim is made.
+
+## Protected environment and security
+
+Existing Claude installations, authentication, settings, MCP configuration and third-party integrations have priority. There is no token copying, global account swapping, automatic logout, production process termination, global environment change or automatic migration. Official clients remain responsible for authentication. The protected default is not an editable draft.
+
+Routine diagnostics inspect metadata only. The optional settings viewer is a separate, explicit, bounded content read with a narrow output allowlist. It does not open credential files or run hooks, helpers or MCP commands. Process aliases and draft preferences are local metadata, not authentication facts.
+
+The renderer is sandboxed with context isolation, no Node integration, restricted IPC, local content policy, blocked navigation and no remote UI. Native operations are confined to main-process services. Readiness overrides acknowledge checks; they do not override filesystem guards or grant process-control capabilities.
+
+Electron data stays in `.runtime/`, compiled output in `dist/`, and requested diagnostic exports in `reports/`. These are ignored by Git. Review exports before sharing: custom paths and process names can still be sensitive even after redaction.
 
 ## Dependency and contribution rules
 
-Maintain one root `package.json` and one `package-lock.json`. Independent nested npm projects, npm workspaces and Git submodules are prohibited. Install project dependencies and developer tools locally; no global npm installation, update, removal or linking is used for this project. Existing global packages remain untouched. Normal transitive dependencies in `node_modules` remain allowed and must be included in the lockfile and dependency audit.
+Maintain **one root npm project and lockfile**. No independent nested npm projects, npm workspaces or Git submodules. Install developer tools locally; no global npm installation, update, removal or linking is used for this project. Existing global packages remain untouched. Normal transitive dependencies remain locked and included in project audits.
 
-Use declared npm scripts rather than globally installed tools or implicit downloads through npx/npm exec. Node.js and npm are host prerequisites. Use `npm ci` for reproducible installation when the manifest and lockfile agree. `npm run check:project` runs during installation and builds to detect layout violations. Review lifecycle scripts before approving them; do not apply forced audit updates without reviewing the version change and validating the result.
+Use declared npm scripts, not global tools or implicit npx/npm-exec downloads. Review dependency and lifecycle-script changes. Do not apply forced audit updates without assessing the change and validating it. Follow [AGENTS.md](AGENTS.md). Repository documentation, commit messages and PR descriptions default to English.
 
-Contributions must follow [AGENTS.md](AGENTS.md), preserve the protected environment and include appropriate validation. A clean audit does not prove security. The currently reported Electron audit finding is unresolved in this checkout; the suggested major-version upgrade still needs installation and validation. No release-readiness or CRA-conformity claim is made.
+**Known release blocker:** installed Electron `40.10.6` has the previously reported high-severity audit findings. The proposed `45.8.3` upgrade is not yet installed/validated. Startup checks flag this and block affected actions unless explicitly overridden for the app run. A clean audit or manual override would not prove complete security or CRA conformity.
 
-## Repository layout
+## Validation and next steps
+
+TypeScript compilation and automated tests cover snapshots, process identity, descendants/ancestor context, aliases, filtering, draft preferences, settings redaction and startup readiness. A link-creation test is explicitly skipped in the restricted environment. The hidden Electron test previously exited before its harness could run; new UI flows still need native acceptance testing. The user's screenshot confirms rendering of the earlier overview in their Windows environment, not acceptance of every new flow.
+
+Next research recommendation: opt-in, version-pinned Markdown rule bundles copied to individual managed profiles, with preview, drift detection and rollback. No rule synchronization is implemented or enabled. See [Rules sharing](docs/RulesSharing.md) and [Security wizard](docs/SecurityWizard.md).
+
+Claude Code isolation requires a separately approved prototype and test/rollback plan. Desktop isolation follows independently. A later MVP can add managed profile storage, official login, session launching, reliable process ownership, tray controls and supported account status after their prerequisites pass.
+
+## Documentation and layout
 
 | Path | Responsibility |
 |---|---|
-| `src/main.ts` | Electron lifecycle, restricted IPC and report export |
-| `src/preload.ts` | Narrow diagnostic bridge for the sandboxed renderer |
-| `src/diagnostics.ts`, `src/model.ts` | Shared collector, risk evaluation and typed report schema |
-| `src/sanitize.ts` | Fixed-schema export projection and redaction |
-| `src/cli.ts` | Diagnostic command-line entry point |
-| `src/ui/` | Local interface assets |
-| `src/tests/` | Automated diagnostic and boundary checks |
-| `tools/` | Windows metadata script, asset copying, layout check and source-test helper |
-| `docs/` | Feasibility, design, security, compatibility, validation and CRA orientation |
-| `concept.txt` | Original specification, retained with documented technology overrides |
-| `.runtime/`, `dist/`, `reports/`, `node_modules/` | Ignored local runtime data, generated output, reports and dependencies |
+| `src/main.ts`, `src/preload.ts` | Electron lifecycle and narrow native-operation bridge |
+| `src/diagnostics.ts`, `src/model.ts`, `src/sanitize.ts` | Metadata collection, typed reports and export projection |
+| `src/process-tree.ts`, `src/live-sessions.ts` | Relevant-process selection and observation projection |
+| `src/settings-preview.ts`, `src/readiness.ts` | Restricted settings viewer and startup action gating |
+| `src/ui/`, `src/tests/`, `tools/` | UI, automated checks and fixed local helper tools |
+| `concept.txt` | Original specification, preserved with documented technology overrides |
+
+[Architecture](docs/Architecture.md) · [Security](docs/Security.md) · [Feasibility](docs/Feasibility.md) · [Session UI](docs/SessionUI.md) · [Test plan](docs/TestPlan.md) · [Decision log](docs/DecisionLog.md).
 
 ## Licence
 
-Published under the [MIT License](LICENSE), including its notice requirements and warranty disclaimer. Commercial use by third parties is permitted by that licence. The author's own project is developed in spare time without monetisation, with the aim of helping others.
+[MIT](LICENSE), including its notice requirements and warranty disclaimer. Commercial use by third parties is permitted. The author's own project is provided without monetisation; see the separately documented, legally unreviewed [CRA orientation](docs/CRA.md).

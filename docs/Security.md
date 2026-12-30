@@ -1,5 +1,17 @@
 # Security boundaries
 
+## Read-only session overview
+
+The live overview has no process-control capability. `sessions:observe` returns sanitized Claude/descendant process metadata plus labelled parent context and availability, using the same sender/frame/document checks as diagnostic IPC. Aliases and tree selection do not infer an account or authorize process control. Auto-refresh does not replace the explicit diagnostic snapshot used for report export.
+
+Session drafts contain names, directory notes, colours and explicit security preferences, persisted to manager-local browser storage under `.runtime/`. They are not profiles or authenticated sessions, and never acquire a running state. Restoration discards unrecognised properties. All metadata is rendered through textContent; no shell, HTML or executable path is constructed from it. Launch remains unavailable. Account quotas and identities remain unknown without a verified supported integration.
+
+The wizard additionally stores task-access/network/approval preferences, never credentials. Remembered security summaries are not enforcement attestations. Startup readiness overrides only acknowledge advisory action gates; they do not enable account verification, process launching, OS access or a less-protected default environment. Rechecks reset overrides. The existing Electron dependency audit issue remains a release blocker.
+
+## Explicit project-settings preview
+
+Routine diagnostics continue to inspect file existence without contents. The user can separately choose a project folder in the native picker to preview only `.claude/settings.json` and `.claude/settings.local.json`. Main-process code checks path components, refuses observed links, bounds input to 64 KiB, opens read-only, verifies file identity/change indicators and parses JSON without executing contents. The returned schema exposes finite allowed values, booleans and counts; environment values, rule contents, custom strings, helper commands and unknown keys are never returned or logged. Counts do not establish active hooks/MCP, and declarations do not establish effective policy. The viewer does not read user/global settings or credential stores. Same-user hostile filesystem races are not claimed to be fully preventable with these portable Node APIs; no production writes are implemented.
+
 ## Mandatory dependency policy
 
 Maintain one root npm manifest and lockfile. No independent nested npm projects, workspaces or Git submodules. All project tools and dependencies are installed locally; global npm installation/update/removal/linking is prohibited for this project. Existing host-global packages are left unchanged and excluded from the project audit. Node/npm are host prerequisites. Transitive node_modules packages remain necessary, locked and audited. No undeclared automatic tool downloads through npx/npm exec.

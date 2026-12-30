@@ -1,5 +1,7 @@
 # ClaudeProfileManager — mandatory project rules
 
+- Write repository documentation, commit messages and pull-request descriptions in English by default. Preserve historical source specifications unless a translation is requested.
+
 - Use one npm project at the repository root, with one package.json and one package-lock.json. No independent nested npm projects, npm workspaces, or Git submodules are permitted in maintained project sources.
 - Install all project dependencies and developer tools locally. Never use global npm installation, update, removal or linking for this project. Do not rely on globally installed Electron, TypeScript or other project tools.
 - Run tools through declared npm scripts and local node_modules. Do not use npx/npm exec to implicitly download undeclared packages. Node.js and npm themselves are host prerequisites.
