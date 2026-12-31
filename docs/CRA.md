@@ -4,7 +4,7 @@ Source review date: **30 December 2026**, reference timezone Europe/Berlin. This
 
 ## Nature of the project
 
-ClaudeProfileManager is developed in the author's spare time without monetisation, with the aim of helping others. The source code is publicly available under the [MIT License](../LICENSE). Use, modification and redistribution, including commercial use, are permitted subject to that licence.
+SmallTeamDesk is developed in the author's spare time without monetisation, with the aim of helping others. The source code is publicly available under the [MIT License](../LICENSE). Use, modification and redistribution, including commercial use, are permitted subject to that licence.
 
 ## Third-party use and redistribution
 

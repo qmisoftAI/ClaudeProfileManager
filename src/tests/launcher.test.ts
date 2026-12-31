@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { chmod, mkdir, mkdtemp, readFile, rm, symlink, writeFile, access } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile, access } from 'node:fs/promises';
 import path from 'node:path';
-import { checkExistingLogin, checkSignIn, childEnvironment, startClaude, dataRoot, loginFolder, moveLegacyStorage, readSignIn, usableFolder } from '../launcher';
+import { readProcessList } from '../diagnostics';
+import { linuxTerminals, openTerminal, shellQuote } from '../terminal';
+import { checkExistingLogin, checkSignIn, childEnvironment, findClaude, startClaude, dataRoot, loginFolder, moveLegacyStorage, readSignIn, usableFolder } from '../launcher';
 
 const id = `account:${randomUUID()}`;
 async function temporary(work: (root: string) => Promise<void>): Promise<void> {
@@ -79,4 +81,40 @@ test('the Windows starter runs one given file, saves nothing and stops nothing',
   assert.doesNotMatch(source, /setx|SetEnvironmentVariable|Set-ItemProperty|Stop-Process|\.Kill\(|Invoke-Expression|ExecutionPolicy|\.credentials/i);
   assert.equal((source.match(/::Start\(/g) || []).length, 1);
   assert.match(source, /-eq 'login'\) \{ \$info\.Arguments = 'auth login' \}/);
+});
+const posix = { skip: process.platform === 'win32' && 'Linux and macOS only' };
+test('Claude Code is found behind the link that its installer creates', posix, async () => temporary(async root => {
+  const real = path.join(root, 'versions-1'), bin = path.join(root, '.local', 'bin'); await mkdir(bin, { recursive: true });
+  await writeFile(real, '#!/bin/sh\n'); await symlink(real, path.join(bin, 'claude'));
+  assert.notEqual(await findClaude({ PATH: '' }, root).catch(() => ''), path.join(bin, 'claude'), 'a file that cannot be run is skipped');
+  await chmod(real, 0o700);
+  assert.equal(await findClaude({ PATH: '' }, root), path.join(bin, 'claude'));
+}));
+test('the terminal script becomes Claude with the account folder and without inherited credentials', posix, async () => temporary(async root => {
+  const folder = path.join(root, "it's a $(folder)"), login = path.join(root, 'login'), log = path.join(root, 'log'), fake = path.join(root, 'claude');
+  await mkdir(folder); await mkdir(login);
+  await writeFile(fake, `#!/bin/sh\nprintf '%s|%s|%s|%s|%s|%s' "$$" "$PWD" "$CLAUDE_CONFIG_DIR" "$ANTHROPIC_API_KEY$CLAUDE_CODE_OAUTH_TOKEN" "$KEPT" "$*" > '${log}.new'; mv '${log}.new' '${log}'\n`); await chmod(fake, 0o700);
+  // Stands in for a terminal whose server brings its own environment.
+  const terminal = path.join(root, 'terminal'); await writeFile(terminal, '#!/bin/sh\nANTHROPIC_API_KEY=x CLAUDE_CODE_OAUTH_TOKEN=x CLAUDE_CONFIG_DIR=/other KEPT=yes exec "$@"\n'); await chmod(terminal, 0o700);
+  const broken = path.join(root, 'broken'); await writeFile(broken, '#!/bin/sh\nexit 1\n'); await chmod(broken, 0o700);
+  const options = { script: path.join(process.cwd(), 'tools/start-claude.sh'), root, env: { PATH: process.env.PATH }, wait: 5000, terminals: [{ file: broken, before: [] }, { file: terminal, before: [] }] };
+  for (const [mode, args] of [['login', 'auth login'], ['session', '']] as const) {
+    await rm(log, { force: true });
+    const pid = await openTerminal({ login, folder, claude: fake, mode }, options);
+    for (let i = 0; i < 100 && !(await readFile(log, 'utf8').catch(() => '')); i++) await new Promise(resolve => setTimeout(resolve, 50));
+    assert.deepEqual((await readFile(log, 'utf8')).split('|'), [String(pid), folder, login, '', 'yes', args]);
+  }
+  assert.deepEqual(await readdir(path.join(root, 'run')), [], 'nothing is left behind');
+  assert.equal(await openTerminal({ login, folder, claude: fake, mode: 'session' }, { ...options, terminals: [{ file: broken, before: [] }] }), null);
+}));
+test('paths stay single words in the file for the macOS Terminal', () => {
+  assert.equal(shellQuote("/Users/o'neil/$(x) `y`"), "'/Users/o'\\''neil/$(x) `y`'");
+});
+test('the system terminal is preferred and relative PATH entries are ignored', async () => {
+  const found = await linuxTerminals({ PATH: 'bin:/usr/bin' }, async file => ['/usr/bin/xterm', '/usr/bin/x-terminal-emulator', 'bin/konsole'].includes(file));
+  assert.deepEqual(found.map(item => item.file), ['/usr/bin/x-terminal-emulator', '/usr/bin/xterm']);
+});
+test('the process list of Linux and macOS is read with start times', () => {
+  const rows = readProcessList(' 42     1 Wed Dec 31 06:45:12 2026 /opt/My App/claude\n 7 1 Thu Jan  1 09:00:00 2026 sh\nnot a row\n');
+  assert.deepEqual(rows.map(row => [row.pid, row.parentPid, row.name, row.started]), [[42, 1, 'claude', new Date(2026, 11, 31, 6, 45, 12).toISOString()], [7, 1, 'sh', new Date(2026, 0, 1, 9).toISOString()]]);
 });

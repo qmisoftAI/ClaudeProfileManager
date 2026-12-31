@@ -1,4 +1,4 @@
-# ClaudeProfileManager — mandatory project rules
+# SmallTeamDesk — mandatory project rules
 
 - Write repository documentation, commit messages and pull-request descriptions in English by default. Preserve historical source specifications unless a translation is requested.
 

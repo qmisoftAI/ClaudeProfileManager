@@ -25,6 +25,8 @@ Failure cases: denied CIM/Appx, no Claude installation, multiple PATH candidates
 5. Use both windows at the same time, close and reopen both, and repeat steps 3 and 4.
 6. Check that the existing third-party applications still work.
 
+On Linux and macOS the steps are the same. Also check that the new window is a normal terminal, and on macOS that the first account is still signed in afterwards, because both logins are in the Keychain.
+
 Stop at the first unexpected result. Rollback: close the new window and remove the account in the app. Its login folder under `profiles/` can then be deleted by hand. Do not delete anything in the normal `.claude` folder.
 
 ## Phase 2 gate conditions

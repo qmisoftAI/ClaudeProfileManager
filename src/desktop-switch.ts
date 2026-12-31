@@ -108,9 +108,9 @@ export class DesktopSwitch {
   }
   get guide(): string { return path.join(this.root, 'SWITCH-BACK.txt'); }
   private async writeGuide(live: string): Promise<void> {
-    const text = ['How to get your original Claude Desktop login back without ClaudeProfileManager', '',
-      'Normal way: open ClaudeProfileManager, choose "Existing login", press "Put my original folder back".', '', 'By hand, in Windows Explorer:',
-      '1. Quit Claude Desktop: right-click its icon next to the clock, then Quit. Also close ClaudeProfileManager.',
+    const text = ['How to get your original Claude Desktop login back without SmallTeamDesk', '',
+      'Normal way: open SmallTeamDesk, choose "Existing login", press "Put my original folder back".', '', 'By hand, in Windows Explorer:',
+      '1. Quit Claude Desktop: right-click its icon next to the clock, then Quit. Also close SmallTeamDesk.',
       `2. Check that this folder exists. It holds your original login:\r\n   ${parkedFolder(this.root, EXISTING_LOGIN)}`,
       '   If it does not exist, your original login is already in use. Stop here.',
       `3. If this folder exists, rename it by adding "-other" to its name:\r\n   ${live}`,

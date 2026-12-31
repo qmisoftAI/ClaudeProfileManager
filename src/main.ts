@@ -43,7 +43,7 @@ app.whenReady().then(() => {
   session.defaultSession.setSpellCheckerEnabled(false);
   session.defaultSession.on('will-download', event => event.preventDefault());
   session.defaultSession.webRequest.onBeforeRequest((details, callback) => callback({ cancel: !details.url.startsWith(pathToFileURL(path.join(__dirname, 'ui')).href + '/') }));
-  window = new BrowserWindow({ width: 1320, height: 880, minWidth: 800, minHeight: 600, backgroundColor: '#101216', title: 'ClaudeProfileManager', webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false } });
+  window = new BrowserWindow({ width: 1320, height: 880, minWidth: 800, minHeight: 600, backgroundColor: '#101216', title: 'SmallTeamDesk', webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false } });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', event => event.preventDefault());
   window.webContents.on('will-attach-webview', event => event.preventDefault());

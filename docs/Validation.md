@@ -1,5 +1,15 @@
 # Validation record — 2026-12-30
 
+## Sign-in and start of Claude Code on Linux, 2026-12-31
+
+Run in a Linux container with Node 22, Electron 45.8.3, `xterm` on a virtual display and Claude Code 2.1.358:
+
+- `npm run check` passed. `npm test`: 122 tests, 122 passed. `npm run test:ui` steps passed with synthetic handlers.
+- The real Claude Code was opened twice, once with `auth login` and once as a session. Both ran in their own terminal window with their own login folder and without inherited Claude or Anthropic variables. The process id and start time matched the process list. The status command confirmed each folder and reported "not signed in". A session was refused for both.
+- The temporary folder was deleted each time.
+
+Not tested: a completed sign-in, two signed-in accounts at once, other Linux terminals, a normal Linux desktop, and anything on macOS.
+
 ## Rule sync between accounts, on Windows
 
 Run on Windows with Electron 45.8.3 installed:

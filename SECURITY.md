@@ -6,7 +6,7 @@ Only the latest commit on `main` is maintained. There are no packaged releases y
 
 ## Reporting a vulnerability
 
-Please do not open a public issue for a suspected vulnerability. Use **Report a vulnerability** under the repository's **Security** tab ([private report form](https://github.com/qmisoftAI/ClaudeProfileManager/security/advisories/new)).
+Please do not open a public issue for a suspected vulnerability. Use **Report a vulnerability** under the repository's **Security** tab ([private report form](https://github.com/qmisoftAI/SmallTeamDesk/security/advisories/new)).
 
 Include the affected commit, operating system, steps to reproduce and the likely impact. Remove tokens, account names, email addresses, rule texts and personal paths from logs, diagnostic exports and screenshots first. The app shows account details on screen.
 

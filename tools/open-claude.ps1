@@ -23,7 +23,7 @@ try {
     $package = @(Get-AppxPackage -Name 'Claude' | Where-Object { $_.PackageFamilyName -match '^Claude_[a-z0-9]{13}$' })
     if ($package.Count -ne 1) { Write-Output 'Claude Desktop was not found.'; exit 4 }
     $package = $package[0]
-    # E-mail addresses registered in ClaudeProfileManager. The one of the existing login means the normal Desktop.
+    # E-mail addresses registered in SmallTeamDesk. The one of the existing login means the normal Desktop.
     $registered = @{}
     $store = "$env:LOCALAPPDATA\ClaudeProfileManager\account-emails.json"
     if ($Email -and (Test-Path -LiteralPath $store)) { foreach ($entry in ([System.IO.File]::ReadAllText($store) | ConvertFrom-Json).emails.PSObject.Properties) { $registered["$($entry.Value)"] = $entry.Name } }
@@ -43,22 +43,22 @@ try {
     $custom = $null
     if (Test-Path -LiteralPath $choices) { $custom = ([System.IO.File]::ReadAllText($choices) | ConvertFrom-Json).$id }
     if ($custom) {
-        if ("$custom" -notmatch '^[A-Za-z]:\\[^"]+$' -or -not (Test-Path -LiteralPath $custom -PathType Container)) { Write-Output 'The folder chosen for this account is not there. Connect its drive, or choose another folder in ClaudeProfileManager.'; exit 7 }
+        if ("$custom" -notmatch '^[A-Za-z]:\\[^"]+$' -or -not (Test-Path -LiteralPath $custom -PathType Container)) { Write-Output 'The folder chosen for this account is not there. Connect its drive, or choose another folder in SmallTeamDesk.'; exit 7 }
         $folder = $custom
         $marker = "$folder\.claude-profile-manager"
-        if (-not (Test-Path -LiteralPath $marker -PathType Leaf) -or [System.IO.File]::ReadAllText($marker).Trim() -ne $id) { Write-Output 'The chosen folder does not belong to this account. Choose it again in ClaudeProfileManager. Nothing was opened.'; exit 8 }
-        if ([System.IO.DriveInfo]::new($folder.Substring(0, 3)).DriveType -eq 'Network') { Write-Output 'The chosen folder is on a network drive. Choose another folder in ClaudeProfileManager. Nothing was opened.'; exit 8 }
+        if (-not (Test-Path -LiteralPath $marker -PathType Leaf) -or [System.IO.File]::ReadAllText($marker).Trim() -ne $id) { Write-Output 'The chosen folder does not belong to this account. Choose it again in SmallTeamDesk. Nothing was opened.'; exit 8 }
+        if ([System.IO.DriveInfo]::new($folder.Substring(0, 3)).DriveType -eq 'Network') { Write-Output 'The chosen folder is on a network drive. Choose another folder in SmallTeamDesk. Nothing was opened.'; exit 8 }
     }
     # The folder may have changed since it was chosen: a login must never end up in a git repository or behind a link.
     for ($current = $folder; $current; $current = [System.IO.Path]::GetDirectoryName($current)) {
-        if (Test-Path -LiteralPath (Join-Path $current '.git')) { Write-Output 'The account folder is inside a git repository. Logins must never be stored there. Choose another folder in ClaudeProfileManager. Nothing was opened.'; exit 8 }
-        if ($custom -and ((Get-Item -LiteralPath $current -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint)) { Write-Output 'The chosen folder is behind a link. Choose another folder in ClaudeProfileManager. Nothing was opened.'; exit 8 }
+        if (Test-Path -LiteralPath (Join-Path $current '.git')) { Write-Output 'The account folder is inside a git repository. Logins must never be stored there. Choose another folder in SmallTeamDesk. Nothing was opened.'; exit 8 }
+        if ($custom -and ((Get-Item -LiteralPath $current -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint)) { Write-Output 'The chosen folder is behind a link. Choose another folder in SmallTeamDesk. Nothing was opened.'; exit 8 }
     }
     # Windows may redirect a Store app's files; the account's folder is then found in the second place.
     $places = @($folder); if (-not $custom) { $places += "$env:LOCALAPPDATA\Packages\$($package.PackageFamilyName)\LocalCache\Roaming\$name" }
     $first = -not @($places | Where-Object { Test-Path -LiteralPath "$_\Local State" }).Count
     # A mistyped address would silently create another empty Desktop.
-    if ($first -and $registered.Count -and -not $registered.ContainsKey($Email)) { Write-Output 'This e-mail address is not registered. Add the account in ClaudeProfileManager first, or check the spelling. Nothing was opened.'; exit 9 }
+    if ($first -and $registered.Count -and -not $registered.ContainsKey($Email)) { Write-Output 'This e-mail address is not registered. Add the account in SmallTeamDesk first, or check the spelling. Nothing was opened.'; exit 9 }
     foreach ($item in @(Get-ChildItem Env:)) { if ($item.Name -match '^(ANTHROPIC_|CLAUDE|AWS_BEARER_TOKEN_BEDROCK$)' -and $item.Name -ne 'CLAUDE_CODE_GIT_BASH_PATH') { Remove-Item -LiteralPath "Env:$($item.Name)" } }
     # Newer versions ignore --user-data-dir unless LOCALAPPDATA has this form. It is set for the started program only.
     if (-not $env:LOCALAPPDATA.StartsWith('\\')) { $env:LOCALAPPDATA = '\\?\' + $env:LOCALAPPDATA }

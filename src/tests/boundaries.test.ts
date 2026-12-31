@@ -17,3 +17,10 @@ test('renderer has no generic IPC, filesystem or process bridge', async () => {
   assert.match(main, /nodeIntegration: false/); assert.match(main, /sandbox: true/);
   assert.match(main, /contextIsolation: true/); assert.match(main, /senderFrame !== window.webContents.mainFrame/);
 });
+test('interface states independence, the account rules and the unsupported Desktop windows', async () => {
+  const page = await readFile(path.join(process.cwd(), 'src/ui/index.html'), 'utf8');
+  assert.match(page, /independence-note[^<]*">SmallTeamDesk is an independent app\. It is not made, endorsed or supported by Anthropic/);
+  assert.match(page, /id="account-terms"[\s\S]*?do not allow sharing a login[\s\S]*?not meant for getting around usage limits/);
+  assert.match(page, /Separate Claude Desktop windows \(Windows only\) are experimental and not supported by Anthropic/);
+  assert.doesNotMatch(page, /Protected by design|PHASE \d/i);
+});

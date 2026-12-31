@@ -122,7 +122,7 @@ Maintain one root npm manifest and lockfile. No independent nested npm projects,
 
 The manager does not own Claude credentials. It neither opens credential files nor calls credential stores, keychains, DPAPI, browser cookies or authentication endpoints. Diagnostics record file existence only, which cannot establish authentication, so their status remains `unknown`. It reads sign-in status only through `claude auth status`, as described above.
 
-Process enumeration requests name, PID, parent PID and start time on Windows. Command lines and process environment blocks are excluded. Parents provide integration hints only, not verified account associations. Linux/macOS process start times remain unknown, so their identities must never authorize future termination.
+Process enumeration requests name, PID, parent PID and start time on Windows. Command lines and process environment blocks are excluded. Parents provide integration hints only, not verified account associations. On Linux and macOS the start time comes from `ps` and has a resolution of one second. That is enough to label an instance, but it must not authorize ending a process there.
 
 Environment collection uses a fixed list and records booleans. PowerShell and `ps` helper processes do not inherit `ANTHROPIC_*`, `CLAUDE*` or Bedrock token variables. A custom configuration directory is used only as a metadata path if absolute; it is never exported as an environment value. Configuration traversal checks ancestors for symlinks/junctions and skips linked paths. No recursive project or home-directory search occurs. Windows executable/runtime metadata enumeration is separate from configuration inspection and may follow installation links; it never reads authentication contents.
 

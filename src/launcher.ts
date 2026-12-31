@@ -1,9 +1,10 @@
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, renameSync } from 'node:fs';
-import { lstat, mkdir } from 'node:fs/promises';
+import { access, constants, lstat, mkdir, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { inspectPath } from './diagnostics';
+import { inspectPath, processStart } from './diagnostics';
+import { openTerminal } from './terminal';
 
 // Starts Claude Code under an added account. The existing login is only ever asked for its status, on request.
 export interface StartedInstance { accountId: string; pid: number; started: string }
@@ -51,15 +52,22 @@ export function childEnvironment(env: Env, configDirectory: string): Env {
 async function isPlainFile(target: string): Promise<boolean> {
   try { return (await lstat(target)).isFile(); } catch { return false; }
 }
-// Only the native claude.exe is supported: a script shim would need a shell and hide the real process.
+// Linux and macOS: Anthropic's installer, Homebrew and npm all put a link named "claude" there. The link itself is started, so that updates apply.
+async function isProgram(target: string): Promise<boolean> {
+  try { if (!(await stat(target)).isFile()) return false; await access(target, constants.X_OK); return true; } catch { return false; }
+}
+// On Windows only the native claude.exe is supported: a script shim would need a shell and hide the real process.
 export async function findClaude(env: Env = process.env, home = os.homedir()): Promise<string> {
+  const windows = process.platform === 'win32';
   const searchPath = Object.entries(env).find(([name]) => name.toUpperCase() === 'PATH')?.[1] || '';
   const folders = [path.join(home, '.local', 'bin'), ...searchPath.split(path.delimiter)].filter(folder => path.isAbsolute(folder) && !/[\\/]WindowsApps([\\/]|$)/i.test(folder));
+  // An app started from the desktop often gets a short PATH without these.
+  if (!windows) folders.push('/usr/local/bin', '/opt/homebrew/bin', '/usr/bin');
   for (const folder of folders) {
-    const candidate = path.join(folder, process.platform === 'win32' ? 'claude.exe' : 'claude');
-    if (await isPlainFile(candidate)) return candidate;
+    const candidate = path.join(folder, windows ? 'claude.exe' : 'claude');
+    if (await (windows ? isPlainFile : isProgram)(candidate)) return candidate;
   }
-  throw new LaunchError('Claude Code (claude.exe) was not found. npm-installed versions are not supported yet.');
+  throw new LaunchError(windows ? 'Claude Code (claude.exe) was not found. npm-installed versions are not supported yet.' : 'Claude Code was not found. Install it, or check that the command "claude" works in a terminal.');
 }
 export async function usableFolder(value: unknown): Promise<string | null> {
   if (typeof value !== 'string' || !value.trim() || value.length > 240) return null;
@@ -79,11 +87,15 @@ function run(executable: string, args: string[], env: Env, cwd: string): Promise
   }));
 }
 async function openWindow(root: string, accountId: string, folder: string | null, mode: 'login' | 'session'): Promise<StartedInstance> {
-  if (process.platform !== 'win32') throw new LaunchError('Starting Claude Code is only available on Windows so far.');
   const login = loginFolder(root, accountId);
   const claude = await findClaude();
   await prepareLoginFolder(login);
   folder ??= login;
+  if (process.platform !== 'win32') {
+    const pid = await openTerminal({ login, folder, claude, mode }, { script: path.join(__dirname, 'start-claude.sh'), root, env: childEnvironment(process.env, login) });
+    if (!pid) throw new LaunchError('No terminal window confirmed that Claude Code started. Check whether a new window opened before trying again.');
+    return { accountId, pid, started: await processStart(pid) || new Date().toISOString() };
+  }
   const shell = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const env = { ...childEnvironment(process.env, login), CPM_START_FILE: claude, CPM_START_FOLDER: folder, CPM_START_MODE: mode };
   const { code, stdout } = await run(shell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-File', path.join(__dirname, 'start-claude.ps1')], env, folder);

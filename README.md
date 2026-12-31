@@ -1,8 +1,22 @@
-# ClaudeProfileManager
+# SmallTeamDesk: multiple Claude Code and Claude Desktop accounts
 
-A local Electron/TypeScript workspace for keeping a list of Claude accounts, starting Claude Code under an added account (Windows prototype), observing running Claude processes and understanding the existing environment. Designed for Windows, Linux and macOS, with platform-specific validation required.
+A free Electron app for small teams and small businesses that use more than one Claude account, for example one for the office and one for development. Today it manages the accounts on one computer. It has no shared team functions yet, and each person needs their own Claude account. It is built for Windows, Linux and macOS. Separate Claude Desktop windows are available on Windows only so far.
 
-Public, MIT-licensed and developed in the author's spare time without monetisation, with the aim of helping others. [Repository](https://github.com/qmisoftAI/ClaudeProfileManager) · [MIT License](LICENSE) · [Non-binding CRA information](docs/CRA.md).
+| Feature | Windows | Linux | macOS |
+|---|---|---|---|
+| Account list, activating an account | Yes | Yes | Expected, untested |
+| Compare and merge rules, project settings | Yes | Yes | Expected, untested |
+| See running Claude processes | Yes | Yes | Expected, untested |
+| Open each account in its own Claude Desktop window | Experimental, two windows worked | Not yet | Not yet |
+| Sign in and start Claude Code per account | Prototype, untested with a real account | Prototype, untested with a real account | Prototype, untested |
+| Check sign-in | Prototype, untested with a real account | Prototype, untested with a real account | Prototype, untested |
+| End a process | Untested | Not yet | Not yet |
+
+"Yes" means covered by automated tests or observed there, not certified. On Linux, only automated tests have been run, not everyday use.
+
+SmallTeamDesk is an independent project. It is not affiliated with, endorsed or sponsored by Anthropic. "Claude" and "Claude Code" are named only to describe what the app works with. The app was called ClaudeProfileManager until 31 December 2026.
+
+Public, MIT-licensed and developed in the author's spare time without monetisation, with the aim of helping others. [Repository](https://github.com/qmisoftAI/SmallTeamDesk) · [MIT License](LICENSE) · [Non-binding CRA information](docs/CRA.md).
 
 ## Accounts, instances and sessions
 
@@ -20,8 +34,8 @@ One account is active: the one new instances start under. Changing it does not a
 | Process aliases | Save a local human-readable name while retaining executable, PID and reported parent information. Persistent aliases use PID plus start time; unknown-start aliases expire at the next successful observation. |
 | Tree navigation | The process list starts closed and shows one line with the running instances and their accounts. Branches start closed too. Expand/collapse branches, expand/collapse all, search by alias/executable/PID, and filter Claude processes or subprocesses. Matching descendants retain ancestor context. Arrow keys support navigation. |
 | Accounts | Add, activate and remove accounts. The active account has a contrasting row, coloured left border and Active badge. Removing an account leaves its login folder and running processes alone. The existing login cannot be removed. |
-| Sign in (Windows prototype) | Comes first. Opens a window that runs only `claude auth login` for an added account, using a separate login folder. You sign in there yourself; the app never sees the password or code. **Not yet tested with a real account.** |
-| Start Claude Code (Windows prototype) | Opens a Claude Code window under an added account. Locked until that account is signed in; the main process checks this again before starting. Only a native `claude.exe` is supported. **Not yet tested with a real account.** |
+| Sign in (prototype) | Comes first. Opens a window that runs only `claude auth login` for an added account, using a separate login folder. You sign in there yourself; the app never sees the password or code. **Not yet tested with a real account.** |
+| Start Claude Code (prototype) | Opens a Claude Code window under an added account. Locked until that account is signed in; the main process checks this again before starting. On Windows only a native `claude.exe` is supported. On Linux and macOS the app opens a terminal window; the links created by Anthropic's installer, Homebrew and npm are supported. **Not yet tested with a real account.** |
 | Login locations | Lists where each account's logins are stored on this computer, with a link to open the folder and a button to copy the path. Shows names and dates only. |
 | Check sign-in and account details | Runs `claude auth status`. Shows email, organization, plan, sign-in method, login end and login folder when Claude Code reports them. The details reported by this check are kept in memory only, not stored, logged or exported. Added accounts are also checked once at startup; the existing login is checked only when you press the button. The result describes the login stored on this computer and does not prove that it is still valid. |
 | Running instances | Counts the topmost Claude process of each branch as one instance. A Claude Desktop window shows the e-mail address registered for the data folder it uses, however it was opened (Windows). A Claude Code instance shows its account only if this app started it. Neither proves who is signed in. Selecting a process only shows its details. |
@@ -30,7 +44,7 @@ One account is active: the one new instances start under. Changing it does not a
 | Reusable security summary | After completing the wizard, adding the next account starts with a summary of saved choices and a Review / change action. Saved choices are not proof of enforcement. |
 | Startup checks | Automatic platform, bundled-runtime, recorded Electron baseline, Claude discovery, process-visibility and local-storage checks. Problems are listed without intentionally aborting the app. |
 | Explicit readiness overrides | Affected actions are blocked until checks pass or the user acknowledges an override for the current app run. This includes adding accounts, signing in, starting Claude Code and previewing settings. Errors stay visible; rerunning checks clears the override. |
-| Account limits | Allowance, reset time and plan/model access are shown as unavailable or unverified. The app does not query or estimate them. |
+| Account limits | The app does not query, estimate or show them; it only says where to find them. It never switches accounts automatically and is not meant for getting around a limit. |
 | Selected-folder settings view | Explicit preview of `.claude/settings.json` and `.claude/settings.local.json`, showing only allowlisted values and summary counts. **Create missing files…** adds starter versions after a confirmation. |
 | Diagnostics and CLI | Installation candidates, version metadata, process observations, selected path existence, environment-variable presence, risks, and sanitized JSON/text reports. |
 
@@ -66,7 +80,7 @@ The home view shows your accounts and, separately, the running Claude processes.
 
 Use **Add account** or **Ctrl/Cmd+N** to add an account. It becomes the active account. Click another account to make that one active.
 
-For an added account, press **Sign in** first. A window opens with only Claude's login. Check that the browser uses the intended account before approving. When the window closes, the app asks Claude Code for the result. **Start Claude Code** becomes available once the account is signed in; it opens the default folder, or asks for one if none is usable. **Check sign-in** refreshes the status and account details. Signing in and starting work on Windows only, and are not offered for the existing login: start that one the way you always do.
+For an added account, press **Sign in** first. A window opens with only Claude's login. Check that the browser uses the intended account before approving. When the window closes, the app asks Claude Code for the result. **Start Claude Code** becomes available once the account is signed in; it opens the default folder, or asks for one if none is usable. **Check sign-in** refreshes the status and account details. Signing in and starting are not offered for the existing login: start that one the way you always do.
 
 The wizard offers read-only, scoped development and isolated-debug/Playwright preferences. The last is a planned task mode, not a shipped Playwright integration or a verified isolated environment. These choices are not applied to any process yet. Adding an account starts nothing. Later runs show the saved security summary first.
 
@@ -86,7 +100,7 @@ All instances and sessions of one account share that account's usage allowance. 
 |---|---|---|
 | Claude Code, Windows file version `2.1.319.0` | Detected at `<HOME>/.local/bin/claude.exe` using executable metadata. The CLI was not executed. | Launch behavior, account isolation, status verification and rule loading |
 | Other Claude Code versions on Windows | Heuristic process/path discovery is implemented; no tested version range is established. | Native/runtime compatibility and version-dependent features |
-| Claude Code on Linux/macOS | Basic discovery adapters implemented; native validation pending. Starting Claude Code is not available. | Runtime behavior, complete discovery and isolation |
+| Claude Code on Linux/macOS | Discovery and start implemented. Version `2.1.358` was opened in `xterm` on Linux without signing in. macOS is untested. | Runtime behavior, complete discovery and isolation |
 | Claude Desktop, any version | Known Windows paths/Appx and limited macOS bundle hints are inspected when accessible. On Windows, packaged and unpackaged configuration locations are reported separately (presence only). | Independent multi-account isolation; support is not claimed |
 
 Detected does not mean tested or certified. Vendor-documented features and minimum versions are research evidence, not local acceptance results. The [compatibility document](docs/Compatibility.md) and [validation record](docs/Validation.md) describe the limits. No blanket “all Claude versions supported” claim is made.
@@ -101,7 +115,7 @@ Routine diagnostics inspect metadata only. The optional settings viewer is a sep
 
 The renderer is sandboxed with context isolation, no Node integration, restricted IPC, local content policy, blocked navigation and no remote UI. Native operations are confined to main-process services. Readiness overrides acknowledge checks; they do not override filesystem guards or the confirmation before a process is ended.
 
-Account data is stored **outside the repository**: `%LOCALAPPDATA%\ClaudeProfileManager` on Windows, `~/Library/Application Support/ClaudeProfileManager` on macOS, and `$XDG_DATA_HOME` or `~/.local/share` followed by `ClaudeProfileManager` on Linux. `app/` holds the app's own data, including the account names you enter and the times of the last sign-in and start; `profiles/` holds the login folders. On start, the app moves an earlier account list there from `.runtime/session/`. Do not delete that folder before the first start of this version. Never put Claude account information in this repository.
+The data folder keeps the app's former name, because existing logins are stored in it. Account data is stored **outside the repository**: `%LOCALAPPDATA%\ClaudeProfileManager` on Windows, `~/Library/Application Support/ClaudeProfileManager` on macOS, and `$XDG_DATA_HOME` or `~/.local/share` followed by `ClaudeProfileManager` on Linux. `app/` holds the app's own data, including the account names you enter and the times of the last sign-in and start; `profiles/` holds the login folders. On start, the app moves an earlier account list there from `.runtime/session/`. Do not delete that folder before the first start of this version. Never put Claude account information in this repository.
 
 Compiled output goes to `dist/`, requested diagnostic exports to `reports/`, and the npm cache and UI-test data to `.runtime/`. These are ignored by Git. Review exports before sharing: custom paths and process names can still be sensitive even after redaction.
 
@@ -132,7 +146,7 @@ The next step is the one-account test in the [test plan](docs/TestPlan.md), incl
 | `src/process-end.ts`, `tools/end-process.ps1` | Ending one selected process after a confirmation |
 | `src/settings-preview.ts`, `src/readiness.ts` | Restricted settings viewer and startup action gating |
 | `src/settings-create.ts`, `src/settings-handlers.ts` | Starter content for missing project settings, and its confirmation steps |
-| `src/launcher.ts`, `src/account-handlers.ts`, `tools/start-claude.ps1` | Login folders, signing in, starting Claude Code and checking sign-in |
+| `src/launcher.ts`, `src/account-handlers.ts`, `src/terminal.ts`, `tools/start-claude.ps1`, `tools/start-claude.sh` | Login folders, signing in, starting Claude Code and checking sign-in |
 | `src/ui/`, `src/tests/`, `tools/` | UI, automated checks and fixed local helper tools |
 | `concept.txt` | Original specification, preserved with documented technology overrides |
 

@@ -1,5 +1,19 @@
 # Decisions
 
+## ADR-029 — Interface checked against Anthropic's terms (requested by the user on 2026-12-31)
+
+The user asked that nothing in the interface conflicts with Anthropic's terms. It was compared with the [consumer terms](https://www.anthropic.com/legal/consumer-terms), the [usage policy](https://www.anthropic.com/legal/aup) and the [Claude Code legal page](https://code.claude.com/docs/en/legal-and-compliance). Every view now says that the app is independent of Anthropic. The add-account dialog says that logins must not be shared and that further accounts are not a way around a suspension or usage limits. The empty allowance fields were removed. Slogans, phase labels and security statements that the app does not enforce were removed or reworded. This is not legal advice.
+
+Open point: separate Claude Desktop windows are not documented by Anthropic. Newer versions ignore the separate folder unless `open-claude.ps1` starts them with a different form of `LOCALAPPDATA`. No term names this, and it is not known whether the change was intended. The interface marks the feature as experimental and unsupported.
+
+## ADR-028 — Sign-in and start of Claude Code on Linux and macOS (requested by the user on 2026-12-31)
+
+The app is meant for Windows, Linux and macOS, but added accounts could only be used on Windows. Linux and macOS now use the same steps: sign in first, then start, each account with its own `CLAUDE_CONFIG_DIR`. A shell script in a new terminal window sets the folder and becomes Claude Code with `exec`, so its process id is known without searching for it. Links named `claude` are accepted there, because Anthropic's installer creates one; the earlier check refused them and "Check sign-in" could not find Claude Code. Separate Claude Desktop windows and ending a process remain Windows only.
+
+## ADR-027 — Renamed to SmallTeamDesk (requested by the user on 2026-12-31)
+
+The app and its repository were called ClaudeProfileManager. The new name avoids using "Claude" in the product name; Claude is now only mentioned to describe what the app works with. It names the intended audience, small teams; the app itself still manages accounts on one computer only. The data folder `ClaudeProfileManager` and the marker file `.claude-profile-manager` keep their names, because existing logins and folder choices depend on them. Older entries below keep the former name. The old repository name must not be reused, because that would end GitHub's redirects.
+
 ## ADR-026 — Closed process list, ending a process, account of a window (requested by the user on 2026-12-30, changes ADR-008, ADR-010 and ADR-015)
 
 The user found the process list of little help. It now starts closed with a one-line summary, and its branches start closed. The user also asked to end the selected process from the app, so the earlier rule that this app never stops a process no longer holds. Ending is always manual, for one listed process, with a confirmation and a new identity check. Each Claude Desktop window shows the e-mail address registered for the data folder it uses. The app finds that folder by its lock file and not by the command line, because that shows the folder really in use and avoids reading command lines.
