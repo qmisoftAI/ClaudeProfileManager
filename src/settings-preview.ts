@@ -2,6 +2,7 @@ import { constants } from 'node:fs';
 import { open, lstat, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { inspectPath } from './diagnostics';
+import { readConnection } from './model-connection';
 
 export interface SettingField { name: string; value: string }
 export interface SettingsFilePreview {
@@ -36,6 +37,9 @@ export function projectSettings(data: unknown): Pick<SettingsFilePreview, 'field
     shown.add(key); fields.push({ name: key, value: isRecord(data[key]) ? `${Object.keys(data[key]).length} entries (names and contents hidden)` : 'Unsupported value hidden' });
   }
   if (Object.hasOwn(data, 'apiKeyHelper')) { shown.add('apiKeyHelper'); fields.push({ name: 'API-key helper', value: 'Present (command hidden; never executed)' }); }
+  // Says that a project does not use Claude, without showing the address or model name.
+  const connection = readConnection(data);
+  if (connection.kind !== 'claude') fields.push({ name: 'Model', value: connection.kind === 'local' ? 'Local model on this computer, not Claude' : 'Own connection or model settings (hidden)' });
   return { fields, omittedTopLevelFields: Object.keys(data).filter(key => !shown.has(key)).length };
 }
 

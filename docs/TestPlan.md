@@ -59,3 +59,15 @@ Stop at the first unexpected result. If the app cannot finish, follow `SWITCH-BA
 4. Select a Claude process, press **End process…**, close that Claude yourself, then confirm. The app must say that it has already ended.
 
 Stop at the first unexpected result.
+
+## Project tests (with the user present)
+
+Automated tests use a made-up Ollama, sign-in status and VS Code. With the real programs, on Windows and on Linux:
+
+1. Add a test project, keep **Claude**, save, and press **Open in VS Code**. Run `/status` in the extension: it must show the existing login.
+2. Choose an added account for the project, close its VS Code window, open it from the app. `/status` must show the added account. Open another folder from VS Code itself: it must still use the existing login. Repeat with VS Code closed at the start.
+3. Choose an account that is signed in with another address than the registered one. The app must warn before VS Code opens.
+4. Choose a local model. `ollama ps` must be unchanged after listing the models. Set the same context length in Ollama, open the project, trust the folder and ask something. `/status` must show the local address.
+5. Switch back to **Claude** and reload the window. The model settings must be gone from `.claude/settings.local.json`, and other entries must still be there.
+
+Stop at the first unexpected result.

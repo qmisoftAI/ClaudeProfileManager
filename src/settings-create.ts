@@ -9,6 +9,7 @@ import { readText, visible } from './rules-sync';
 // Creates missing Claude Code project settings with fixed starter content. Existing files are never changed.
 // The content is the same for everyone: no account, name, path or token may ever be added to it.
 const SHARED = '.claude/settings.json', LOCAL = '.claude/settings.local.json', IGNORE = '.claude/.gitignore';
+export const SETTINGS_FILES = { SHARED, LOCAL, IGNORE } as const;
 const SCHEMA = 'https://json.schemastore.org/claude-code-settings.json';
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 const STARTERS = [
@@ -57,7 +58,7 @@ export async function planSettings(folder: string, guard: Protected): Promise<Cr
 }
 export const planView = (plan: CreatePlan): CreatePlan => ({ ...plan, folder: visible(plan.folder) });
 
-async function createFile(folder: string, file: string, text: string): Promise<void> {
+export async function createFile(folder: string, file: string, text: string): Promise<void> {
   const target = path.join(folder, ...file.split('/'));
   // 'wx' fails if anything already has this name, so nothing can be overwritten.
   const handle = await open(target, 'wx');

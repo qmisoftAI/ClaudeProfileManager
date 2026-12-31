@@ -1,5 +1,20 @@
 # Decisions
 
+## ADR-030 — Projects with account, rules and model (requested by the user on 2026-12-31)
+
+A project remembers its account, rules and model, and one click opens it in VS Code. The user ruled out a profile file format of our own, so everything goes where Claude Code and VS Code already look:
+
+| Setting | Place |
+|---|---|
+| Rules | `CLAUDE.md`, `.claude/rules/`, permission rules in `.claude/settings.json` |
+| Model and connection | `env` in `.claude/settings.local.json`, which is personal and ignored by git |
+| VS Code extension | recommendation in `.vscode/extensions.json` |
+| Account | the app's own local list, outside the project |
+
+No standard project file can hold the account. Claude Code [ignores `CLAUDE_CONFIG_DIR` in project settings](https://code.claude.com/docs/en/env-vars), and in `.vscode/settings.json` the path would end up in git. The app therefore passes it to the new VS Code window as an environment variable. VS Code accepts the environment of a second start only if it is marked as coming from its command line, so the app sets `VSCODE_CLI` as VS Code's own `code` command does. This was read in VS Code's source code and is not documented. Windows opened later inherit the environment of the first one. That is why the app starts VS Code normally first if it is closed, and always passes an explicit value, an empty one for the existing login. Claude Code 2.1.358 on Linux treated the empty value like a missing one.
+
+**Local models.** Ollama documents [Claude Code with local models](https://docs.ollama.com/integrations/claude-code). Anthropic [does not support](https://code.claude.com/docs/en/llm-gateway) routing Claude Code to non-Claude models; the pages checked contain no prohibition. The interface says both that it is unsupported and that answers do not come from Claude. Claude stays the default. Only addresses on this computer are accepted.
+
 ## ADR-029 — Interface checked against Anthropic's terms (requested by the user on 2026-12-31)
 
 The user asked that nothing in the interface conflicts with Anthropic's terms. It was compared with the [consumer terms](https://www.anthropic.com/legal/consumer-terms), the [usage policy](https://www.anthropic.com/legal/aup) and the [Claude Code legal page](https://code.claude.com/docs/en/legal-and-compliance). Every view now says that the app is independent of Anthropic. The add-account dialog says that logins must not be shared and that further accounts are not a way around a suspension or usage limits. The empty allowance fields were removed. Slogans, phase labels and security statements that the app does not enforce were removed or reworded. This is not legal advice.

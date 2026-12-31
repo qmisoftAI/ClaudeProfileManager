@@ -10,7 +10,7 @@ test('Windows collector excludes command lines, auth content reads and process m
 });
 test('renderer has no generic IPC, filesystem or process bridge', async () => {
   const source = await readFile(path.join(process.cwd(), 'src/preload.ts'), 'utf8');
-  assert.equal((source.match(/ipcRenderer.invoke/g) || []).length, 37);
+  assert.equal((source.match(/ipcRenderer.invoke/g) || []).length, 43);
   assert.match(source, /sessions:observe/);
   assert.doesNotMatch(source, /send:|execute:|readFile:|writeFile:|spawn:/);
   const main = await readFile(path.join(process.cwd(), 'src/main.ts'), 'utf8');

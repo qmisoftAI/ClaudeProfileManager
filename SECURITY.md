@@ -20,7 +20,7 @@ Vulnerabilities in Electron, Node.js or npm packages should be reported to those
 
 ## Getting security fixes
 
-The app has no automatic update and makes no network requests of its own, so it cannot announce updates. Watch the repository's security advisories. To update, close the app, pull the latest `main`, then run `npm ci` and `npm start`.
+The app has no automatic update and makes no requests to the internet of its own, so it cannot announce updates. Watch the repository's security advisories. To update, close the app, pull the latest `main`, then run `npm ci` and `npm start`.
 
 ## Removing the app and its data
 

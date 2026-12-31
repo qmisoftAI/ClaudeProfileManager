@@ -28,6 +28,14 @@
       return accountsFromStorage(JSON.stringify({ version: 1, accounts: data.drafts.filter(d => d && typeof d.id === 'string' && d.id.startsWith('draft:')).map(d => ({ ...d, id: d.id.replace(/^draft:/, 'account:') })) }));
     } catch { return []; }
   }
+  // Projects the user added. Rules and model are read from the project's own files each time; only the account is remembered here.
+  function projectsFromStorage(text) {
+    try {
+      const data = JSON.parse(text), seen = new Set();
+      if (data.version !== 1 || !Array.isArray(data.projects)) return [];
+      return data.projects.filter(p => p && typeof p.folder === 'string' && p.folder.trim() && p.folder.length <= 240 && (p.accountId === existingLogin.id || /^account:[a-f0-9-]{36}$/.test(p.accountId)) && !seen.has(p.folder) && seen.add(p.folder)).map(p => ({ folder: p.folder, accountId: p.accountId }));
+    } catch { return []; }
+  }
   // The active account is a choice for future starts, not evidence that it is signed in.
   function activeAccountFromStorage(text, accounts) {
     try {
@@ -141,7 +149,7 @@
       return true;
     }).map(row => ({ ...row, contextOnly: !matches.includes(row), expanded: expandedForSearch || !closed.has(row.id) }));
   }
-  const api = { existingLogin, accountsFromStorage, accountsFromLegacyDrafts, activeAccountFromStorage, aliasesFromStorage, securityPreferencesFromStorage, startedFromStorage, activityFromStorage, stillRunning, createAccount, observedRows, retainSelection, newBranches, visibleRows };
+  const api = { existingLogin, projectsFromStorage, accountsFromStorage, accountsFromLegacyDrafts, activeAccountFromStorage, aliasesFromStorage, securityPreferencesFromStorage, startedFromStorage, activityFromStorage, stillRunning, createAccount, observedRows, retainSelection, newBranches, visibleRows };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else scope.SessionState = api;
 })(globalThis);

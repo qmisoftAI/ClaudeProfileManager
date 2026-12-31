@@ -13,6 +13,14 @@ contextBridge.exposeInMainWorld('settings', {
   plan: () => ipcRenderer.invoke('settings:plan'),
   create: (planId: string, files: string[]) => ipcRenderer.invoke('settings:create', planId, files)
 });
+contextBridge.exposeInMainWorld('vscodeProject', {
+  pick: () => ipcRenderer.invoke('vscode:pick'),
+  view: (folder: string, setup: boolean) => ipcRenderer.invoke('vscode:view', folder, setup),
+  models: (address: string) => ipcRenderer.invoke('vscode:models', address),
+  plan: (model: string | null, context: number) => ipcRenderer.invoke('vscode:plan', model, context),
+  apply: (planId: string, files: string[]) => ipcRenderer.invoke('vscode:apply', planId, files),
+  open: (folder: string, accountId: string, accepted: boolean) => ipcRenderer.invoke('vscode:open', folder, accountId, accepted)
+});
 contextBridge.exposeInMainWorld('systemChecks', {
   check: () => ipcRenderer.invoke('system:check'),
   override: () => ipcRenderer.invoke('system:override', true)

@@ -10,6 +10,7 @@ declare namespace SessionState {
 declare const SessionState: {
   existingLogin: Readonly<SessionState.ExistingLogin>;
   accountsFromStorage(text: string | null): SessionState.Account[];
+  projectsFromStorage(text: string | null): { folder: string; accountId: string }[];
   accountsFromLegacyDrafts(text: string | null): SessionState.Account[];
   activeAccountFromStorage(text: string | null, accounts: { id: string }[]): string;
   aliasesFromStorage(text: string | null): Record<string, string>;

@@ -6,6 +6,8 @@ A free Electron app for small teams and small businesses that use more than one 
 |---|---|---|---|
 | Account list, activating an account | Yes | Yes | Expected, untested |
 | Compare and merge rules, project settings | Yes | Yes | Expected, untested |
+| Projects: open in VS Code with account, rules and model | Prototype, untested with real VS Code | Prototype, untested with real VS Code | Prototype, untested |
+| Local models with Ollama per project | Prototype, untested with real Ollama | Prototype, untested with real Ollama | Prototype, untested |
 | See running Claude processes | Yes | Yes | Expected, untested |
 | Open each account in its own Claude Desktop window | Experimental, two windows worked | Not yet | Not yet |
 | Sign in and start Claude Code per account | Prototype, untested with a real account | Prototype, untested with a real account | Prototype, untested |
@@ -89,6 +91,14 @@ To inspect settings, choose **Inspect project settings** in the details panel or
 If a file is missing, **Create missing files…** shows the folder and the exact text of each new file. Nothing is written until you confirm, and an existing file is never changed. `settings.json` gets two rules that stop Claude's file tools from opening `.env` files; `settings.local.json` starts empty. `.claude/.gitignore` is created with it, because git does not ignore a personal file that was not written by Claude Code itself. The starter text holds nothing about any account. To undo, delete the new files.
 
 All instances and sessions of one account share that account's usage allowance. Starting another instance or conversation does not grant a new quota. Remaining allowance is not available in the app. Running processes and credential-file presence are not evidence of a valid login.
+
+### Projects in VS Code
+
+**Projects** lists your project folders with their account, model and rules. **Add project…** asks for the folder and shows what would be written before anything is saved. **Open in VS Code** opens the project in a new window under its account. If another address is signed in than the one registered for the account, the app warns first.
+
+There is no profile file of our own. Rules stay in `CLAUDE.md` and `.claude/`, the model in `.claude/settings.local.json`, and the recommendation for Anthropic's extension in `.vscode/extensions.json`. Only the account is remembered in the app, outside the project. It applies when you open the project from the app, not when you open the folder directly in VS Code.
+
+**Local model with Ollama, not Claude** lists the models installed in the Ollama on this computer, without loading one. The address can be changed, for example for a second Ollama on another port. The app warns if other models are loaded. Set the context length you choose in Ollama too; Ollama recommends at least 64k tokens for Claude Code. Anthropic does not support Claude Code with other models. Choose **Claude** in the same dialog to go back.
 
 ### Open Claude Desktop for an account
 

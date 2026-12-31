@@ -21,7 +21,7 @@ The wizard additionally stores task-access/network/approval preferences, never c
 
 ## Offline operation and untrusted names
 
-The app itself makes no network requests. Claude Code contacts Anthropic as usual when the app opens a sign-in window or a session. Content policy and a request filter cover the interface, and the main process also refuses all host lookups because Chromium can make requests of its own. In Linux tests with Electron 45.8.3, the spellchecker tried to download a dictionary from Google's `redirector.gvt1.com` at startup, which would expose the user's IP address and system language. Spellcheck is now off with an empty language list, and the network log no longer shows the request. This was not measured on Windows. Downloads and device access are refused as well.
+The app itself makes no network requests, except to an Ollama on this computer when you list its models. Claude Code contacts Anthropic as usual when the app opens a sign-in window or a session. Content policy and a request filter cover the interface, and the main process also refuses all host lookups because Chromium can make requests of its own. In Linux tests with Electron 45.8.3, the spellchecker tried to download a dictionary from Google's `redirector.gvt1.com` at startup, which would expose the user's IP address and system language. Spellcheck is now off with an empty language list, and the network log no longer shows the request. This was not measured on Windows. Downloads and device access are refused as well.
 
 Process and file names are untrusted. Control, bidirectional and invisible characters are replaced before names reach the interface, the terminal or an export, so a crafted name cannot forge report lines or disguise an executable. The settings viewer compares file identity using full 64-bit identifiers.
 
@@ -113,6 +113,15 @@ Routine diagnostics continue to inspect file existence without contents. The use
 - **Content:** fixed in `src/settings-create.ts`. The interface can name files of the shown plan but cannot send text or paths. No account data, environment value or existing setting is copied in.
 - **Refused:** linked folders, the home folder and any folder holding the normal Claude login's settings, and this app's data folder with the added accounts.
 - **Limit:** the `.env` rules cover Claude's file tools and the shell file commands Claude Code recognises. Other commands and scripts can still read those files; the rules are not a sandbox. If git already tracks `settings.local.json`, an ignore file does not remove it.
+
+## Projects, VS Code and local models
+
+- **Writes:** only `.claude/settings.json`, `.claude/settings.local.json`, `.claude/.gitignore` and `.vscode/extensions.json` of a project, after the changes were shown. An existing file is changed only for the model: the app adds or removes its own `env` entries in `settings.local.json` and refuses if that file has other connection settings or changed since the preview. The other values of that file are not shown.
+- **Folder:** projects are added in the native picker. Later the interface sends the remembered path, so it could name another folder; the refusals under "Creating missing project settings" and the fixed file names limit what that can do.
+- **Network:** listing models is the only request the app makes itself. It goes to `127.0.0.1` or `::1` only, over plain HTTP, without redirects or proxy, and reads `/api/tags`, `/api/ps` and `/api/show`. None of them loads a model. If another address than port 11434 is used, port 11434 is also asked which models are loaded.
+- **Local model:** `ANTHROPIC_AUTH_TOKEN` is set to the placeholder `ollama`. It is not a secret and replaces the Claude login in requests to that address. Any program on this computer that listens on that port receives the prompts. Claude Code itself can still contact Anthropic. The model also applies when Claude Code is started in that folder in any other way.
+- **Account:** the project list with folders and account ids is kept in the window's local storage in the data folder, never in the project. The account reaches VS Code as `CLAUDE_CONFIG_DIR` of the new window, so terminals and extensions in that window see the folder path. Credential variables inherited from the app are emptied there for added accounts.
+- **Check before opening:** `claude auth status` is compared with the registered e-mail address. A difference, a missing sign-in or a failed check needs a confirmation. Without a registered address there is nothing to compare, and with a local model the check is skipped. A project that is already open in VS Code keeps the account of that window; the app cannot see this.
 
 ## Mandatory dependency policy
 

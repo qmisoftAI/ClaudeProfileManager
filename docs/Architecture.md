@@ -6,6 +6,8 @@ The statements below about Phase 1 having no launcher are superseded here. `laun
 
 `rules-merge.ts` combines rule texts and permission lists without file access. `rules-sync.ts` plans, applies and undoes a sync. `rules-handlers.ts` exposes `rules:preview`, `rules:apply`, `rules:last` and `rules:undo`. The main process keeps the plan; the renderer sends only account ids, rule types and the ids of ticked entries, never text or paths to write. `rules-diff.ts` compares and merges two rule files as text, `rules-compare.ts` reads, writes and restores them, and `compare-handlers.ts` exposes the `compare:*` calls on the same principle: the renderer names listed files and choices only. See RulesSharing.md.
 
+`model-connection.ts` reads and changes the model settings of one project as text, `ollama.ts` lists the models of a local Ollama, `vscode-project.ts` plans and writes the standard files, and `vscode-open.ts` starts VS Code with the environment of one account. `vscode-handlers.ts` exposes the `vscode:*` calls. The main process keeps the model list and the plan; the renderer names a listed model, a listed context length and files of the plan. It does send the remembered project folder, which is checked again on every use. See ADR-030.
+
 ## Phase 1 session overview extension
 
 The renderer includes a local preparation wizard and read-only live process tree. `process-tree.ts` selects Claude, its descendants and labelled immediate parent context; `live-sessions.ts` projects sanitized snapshots. Sender-validated observation and readiness IPC share diagnostic collection. Reports include an additive `processObservation` field; failure is distinct from a successful empty observation. Local aliases use PID plus start timestamp and do not infer accounts.

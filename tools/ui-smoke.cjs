@@ -57,6 +57,10 @@ require(path.join(root, 'dist', 'compare-handlers.js')).registerCompareHandlers(
 // Creating project settings also runs its real code in a made-up project.
 const settingsProject = path.join(demo, 'settings-project');
 require(path.join(root, 'dist', 'settings-handlers.js')).registerSettingsHandlers({ data: path.join(demo, 'data'), window: () => null, blocked: () => false, trusted: () => true });
+// Projects run their real code too, with a made-up Ollama, sign-in status and VS Code.
+const profileProject = path.join(demo, 'profile-project'), codeStarts = []; let signedInEmail = 'other@example.com';
+const ollama = require('node:http').createServer((request, response) => { request.resume(); response.end(JSON.stringify(request.url === '/api/tags' ? { models: [{ name: 'fixture-model:9b', size: 6.6e9, details: { parameter_size: '9.7B', quantization_level: 'Q4_K_M' } }, { name: 'fixture-embed:latest', size: 3e8 }] } : request.url === '/api/ps' ? { models: [{ name: 'fixture-agent:7b' }] } : { capabilities: ['completion', 'tools'], model_info: { 'x.context_length': 262144 } })); }).listen(0, '127.0.0.1');
+require(path.join(root, 'dist', 'vscode-handlers.js')).registerVscodeHandlers({ data: path.join(demo, 'data'), window: () => null, blocked: () => false, trusted: () => true, status: async () => ({ signedIn: true, email: signedInEmail }), code: { find: async () => 'code', running: async () => true, wait: async () => undefined, start: async (_program, args) => { codeStarts.push(args); } } });
 app.whenReady().then(async () => {
   for (const file of Object.values(demoFiles)) await fs.mkdir(path.dirname(file), { recursive: true });
   await fs.mkdir(path.join(demo, 'project', '.git'));
@@ -268,6 +272,29 @@ app.whenReady().then(async () => {
     assert.deepEqual((await fs.readdir(path.join(settingsProject, '.claude'))).sort(), ['.gitignore', 'settings.json', 'settings.local.json']);
     assert.match(await js(`document.getElementById('settings-status').textContent`), /^Created: /); assert.equal(await js(`document.getElementById('settings-create').hidden`), true);
     await js(`document.getElementById('settings-preview').scrollIntoView()`); await window.webContents.capturePage(); await fs.writeFile(path.join(root, '.runtime', 'ui-test', 'settings-done.png'), (await window.webContents.capturePage()).toPNG());
+    // A project: set up with a local model, remembered after a restart, and opened only after a warning if the account differs.
+    const shot = async name => { await window.webContents.capturePage(); await fs.writeFile(path.join(root, '.runtime', 'ui-test', name), (await window.webContents.capturePage()).toPNG()); };
+    await fs.mkdir(profileProject); await fs.writeFile(path.join(profileProject, 'CLAUDE.md'), '# Rules'); await fs.mkdir(path.join(demo, 'data'), { recursive: true });
+    await fs.writeFile(path.join(demo, 'data', 'account-emails.json'), JSON.stringify({ version: 1, emails: { 'account:existing': 'user@example.com' } }));
+    require('electron').dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [profileProject] });
+    await js(`activateAccount('account:existing'); document.getElementById('nav-projects').click(); document.getElementById('add-project').click(); ${wait}`);
+    assert.equal(await js(`document.getElementById('project-dialog').open`), true); assert.equal(await js(`document.querySelectorAll('#project-items input').length`), 4);
+    await js(`document.getElementById('project-address').value = '127.0.0.1:${ollama.address().port}'; document.querySelector('input[name="project-model"][value="local"]').click(); ${wait}`);
+    assert.equal(await js(`document.querySelectorAll('#project-model-list input').length`), 2); assert.equal(await js(`document.getElementById('project-confirm').disabled`), true);
+    await js(`document.querySelector('#project-model-list input[value="fixture-model:9b"]').click(); ${wait}`);
+    assert.match(await js(`document.getElementById('project-warnings').textContent`), /fixture-agent:7b/); assert.equal(await js(`document.getElementById('project-context').value`), '65536');
+    assert.deepEqual(await fs.readdir(profileProject), ['CLAUDE.md']); await shot('project-setup.png');
+    await js(`document.getElementById('project-dialog').scrollTop = 9999`); await shot('project-setup-end.png');
+    await js(`document.getElementById('project-confirm').click(); ${wait}`);
+    assert.match(await js(`document.querySelector('.project-card').textContent`), /fixture-model:9b · local, not Claude/); assert.deepEqual((await fs.readdir(profileProject)).sort(), ['.claude', '.vscode', 'CLAUDE.md']);
+    await js(`document.querySelector('.project-open').click(); ${wait}`); assert.deepEqual(codeStarts, [['--new-window', profileProject]]);
+    await js(`document.querySelector('.project-setup').click(); ${wait}`); assert.equal(await js(`document.querySelector('#project-model-list input:checked').value`), 'fixture-model:9b');
+    await js(`document.querySelector('input[name="project-model"][value="claude"]').click(); ${wait}`); await js(`document.getElementById('project-confirm').click(); ${wait}`);
+    await js(`document.querySelector('.project-open').click(); ${wait}`);
+    assert.match(await js(`document.getElementById('mismatch-text').textContent`), /expects user@example\.com, but other@example\.com/); assert.equal(codeStarts.length, 1); await shot('project-mismatch.png');
+    await js(`document.getElementById('mismatch-cancel').click()`); assert.equal(codeStarts.length, 1);
+    signedInEmail = 'user@example.com'; await js(`document.querySelector('.project-open').click(); ${wait}`); assert.equal(codeStarts.length, 2); await shot('projects.png');
+    await js(`activateAccount(accounts[0].id); document.getElementById('nav-accounts').click()`); await fs.rm(path.join(demo, 'data', 'account-emails.json')); ollama.closeAllConnections(); ollama.close();
     require('electron').dialog.showOpenDialog = pickCompare;
     // The active account survives a restart, and drafts from earlier versions reload as accounts.
     await window.loadFile(path.join(root, 'dist', 'ui', 'index.html'));

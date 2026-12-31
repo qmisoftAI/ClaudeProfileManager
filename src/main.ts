@@ -11,6 +11,7 @@ import { registerAccountHandlers, registerDesktopHandlers } from './account-hand
 import { registerRulesHandlers } from './rules-handlers';
 import { registerCompareHandlers } from './compare-handlers';
 import { registerSettingsHandlers } from './settings-handlers';
+import { registerVscodeHandlers } from './vscode-handlers';
 import { registerInstanceHandlers } from './instance-handlers';
 
 const root = path.resolve(__dirname, '..');
@@ -88,6 +89,7 @@ app.whenReady().then(() => {
   registerRulesHandlers({ root: data, trusted: event => event.sender === window.webContents && event.senderFrame === window.webContents.mainFrame && event.senderFrame.url === page });
   registerCompareHandlers({ root: data, window: () => window, trusted: event => event.sender === window.webContents && event.senderFrame === window.webContents.mainFrame && event.senderFrame.url === page });
   registerSettingsHandlers({ data, window: () => window, blocked: () => actionBlocked(readiness, 'inspect-settings'), trusted: event => event.sender === window.webContents && event.senderFrame === window.webContents.mainFrame && event.senderFrame.url === page });
+  registerVscodeHandlers({ data, window: () => window, blocked: () => actionBlocked(readiness, 'start-claude'), trusted: event => event.sender === window.webContents && event.senderFrame === window.webContents.mainFrame && event.senderFrame.url === page });
   void window.loadURL(page);
 });
 app.on('window-all-closed', () => app.quit());

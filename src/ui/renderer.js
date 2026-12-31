@@ -449,12 +449,12 @@ async function chooseSettings() {
   finally { readingSettings = false; $('choose-settings').disabled = false; }
 }
 function setView(view) {
-  $('accounts-view').hidden = view !== 'accounts'; $('rules-view').hidden = view !== 'rules'; $('diagnostics-view').hidden = view !== 'diagnostics';
-  for (const name of ['accounts', 'rules', 'diagnostics']) {
+  $('accounts-view').hidden = view !== 'accounts'; $('projects-view').hidden = view !== 'projects'; $('rules-view').hidden = view !== 'rules'; $('diagnostics-view').hidden = view !== 'diagnostics';
+  for (const name of ['accounts', 'projects', 'rules', 'diagnostics']) {
     const button = $(`nav-${name}`); button.classList.toggle('current', view === name);
     if (name === view) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
   }
-  $('breadcrumb').textContent = `Workspace / ${{ accounts: 'Accounts', rules: 'Rules', diagnostics: 'Diagnostics' }[view]}`;
+  $('breadcrumb').textContent = `Workspace / ${{ accounts: 'Accounts', projects: 'Projects', rules: 'Rules', diagnostics: 'Diagnostics' }[view]}`;
   if (view === 'accounts') scheduleRefresh(); else clearTimeout(timer);
 }
 function readinessBlocked(action) {
@@ -579,7 +579,7 @@ document.addEventListener('keydown', event => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'n') { event.preventDefault(); openDialog(); }
   if (event.key === 'Escape' && !$('account-dialog').open && $('search') === document.activeElement) { $('search').value = ''; render(); }
 });
-for (const view of ['accounts', 'rules', 'diagnostics']) $(`nav-${view}`).addEventListener('click', () => setView(view));
+for (const view of ['accounts', 'projects', 'rules', 'diagnostics']) $(`nav-${view}`).addEventListener('click', () => setView(view));
 $('refresh').addEventListener('click', refresh);
 document.addEventListener('visibilitychange', () => { clearTimeout(timer); if (!document.hidden && !$('accounts-view').hidden) void refresh(); });
 window.addEventListener('beforeunload', () => { clearTimeout(timer); clearTimeout(toastTimer); });
